@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VibeCode — Build your first app</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --purple-light: #EEEDFE; --purple-mid: #AFA9EC; --purple: #7F77DD; --purple-dark: #534AB7;
+    --teal-light: #E1F5EE; --teal: #1D9E75; --teal-dark: #085041;
+    --text: #1a1a1a; --text-muted: #666; --text-hint: #999;
+    --border: rgba(0,0,0,0.1); --border-md: rgba(0,0,0,0.18);
+    --bg: #fff; --bg-secondary: #f7f7f5;
+    --radius-md: 8px; --radius-lg: 14px; --shadow: 0 2px 16px rgba(0,0,0,0.07);
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f2f0ec; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .app-shell { background: var(--bg); border-radius: var(--radius-lg); box-shadow: var(--shadow); width: 100%; max-width: 720px; min-height: 540px; overflow: hidden; display: flex; flex-direction: column; }
+  .screen { display: none; flex-direction: column; min-height: 540px; }
+  .screen.active { display: flex; }
+  .progress-bar { display: flex; align-items: center; gap: 6px; padding: 14px 24px; border-bottom: 0.5px solid var(--border); background: var(--bg-secondary); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-md); transition: background 0.3s; }
+  .dot.done { background: var(--teal); } .dot.active { background: var(--purple); }
+  .progress-label { font-size: 12px; color: var(--text-muted); margin-left: auto; }
+  .screen-body { flex: 1; padding: 36px 32px; display: flex; flex-direction: column; justify-content: center; }
+  .screen-footer { padding: 16px 24px; border-top: 0.5px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; background: var(--bg-secondary); }
+  .btn-primary { background: var(--purple); color: #fff; border: none; border-radius: var(--radius-md); padding: 10px 22px; font-size: 14px; font-weight: 500; cursor: pointer; transition: opacity 0.15s, transform 0.1s; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary:hover { opacity: 0.88; } .btn-primary:active { transform: scale(0.98); } .btn-primary:disabled { opacity: 0.38; cursor: default; }
+  .btn-ghost { background: transparent; color: var(--text-muted); border: 0.5px solid var(--border-md); border-radius: var(--radius-md); padding: 10px 18px; font-size: 14px; cursor: pointer; font-family: inherit; transition: background 0.12s; }
+  .btn-ghost:hover { background: var(--bg-secondary); }
+  .headline { font-size: 28px; font-weight: 600; color: var(--text); line-height: 1.25; margin-bottom: 10px; }
+  .subhead { font-size: 15px; color: var(--text-muted); line-height: 1.65; }
+  .step-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--purple-light); color: var(--purple-dark); font-size: 12px; font-weight: 500; padding: 4px 12px; border-radius: 20px; margin-bottom: 14px; width: fit-content; }
+  .landing-center { align-items: center; text-align: center; gap: 14px; }
+  .wordmark { font-size: 13px; font-weight: 600; color: var(--purple); letter-spacing: 0.1em; margin-bottom: 6px; }
+  .choice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+  .choice-card { background: var(--bg-secondary); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 20px 14px; cursor: pointer; text-align: center; transition: border-color 0.15s, background 0.12s; }
+  .choice-card:hover { border-color: var(--purple-mid); background: #fff; }
+  .choice-card.selected { border-color: var(--purple); background: var(--purple-light); }
+  .choice-icon { font-size: 28px; margin-bottom: 10px; } .choice-title { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.4; }
+  .check-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .check-item { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text-muted); }
+  .check-circle { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+  .check-circle.purple { background: var(--purple-light); color: var(--purple-dark); font-weight: 600; }
+  .check-circle.teal { background: var(--teal-light); color: var(--teal-dark); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; flex: 1; min-height: 0; }
+  .panel { padding: 24px 20px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .panel + .panel { border-left: 0.5px solid var(--border); }
+  .panel-label { font-size: 11px; font-weight: 600; color: var(--text-hint); text-transform: uppercase; letter-spacing: 0.07em; }
+  textarea.prompt-box { border: 0.5px solid var(--border-md); border-radius: var(--radius-md); padding: 10px 12px; font-size: 13px; font-family: inherit; color: var(--text); background: var(--bg); resize: none; line-height: 1.6; width: 100%; min-height: 88px; }
+  textarea.prompt-box:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 2px rgba(127,119,221,0.15); }
+  .send-btn { align-self: flex-end; background: var(--purple); color: #fff; border: none; border-radius: var(--radius-md); padding: 8px 16px; font-size: 13px; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; transition: opacity 0.15s; }
+  .send-btn:hover { opacity: 0.88; }
+  .callout { background: var(--teal-light); border-left: 3px solid var(--teal); border-radius: 0 var(--radius-md) var(--radius-md) 0; padding: 11px 14px; font-size: 13px; color: var(--teal-dark); line-height: 1.5; }
+  .preview-frame { flex: 1; background: var(--bg-secondary); border-radius: var(--radius-md); border: 0.5px solid var(--border); overflow: hidden; min-height: 180px; display: flex; align-items: center; justify-content: center; }
+  .preview-placeholder { text-align: center; color: var(--text-hint); font-size: 13px; }
+  .preview-placeholder i { font-size: 28px; display: block; margin-bottom: 6px; opacity: 0.35; }
+  .preview-site { background: #fff; width: 100%; height: 100%; padding: 16px; font-size: 12px; }
+  .preview-site h2 { font-size: 15px; color: #222; margin-bottom: 5px; font-weight: 600; }
+  .preview-site p { font-size: 11px; color: #666; margin-bottom: 8px; line-height: 1.5; }
+  .tag { display: inline-block; background: var(--purple-light); color: var(--purple-dark); font-size: 10px; padding: 2px 8px; border-radius: 10px; margin-right: 4px; font-weight: 500; }
+  .tag.teal { background: var(--teal-light); color: var(--teal-dark); }
+  .tag.orange { background: #FFF0E8; color: #B84820; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pill { background: var(--bg-secondary); border: 0.5px solid var(--border-md); border-radius: 20px; padding: 6px 14px; font-size: 12px; color: var(--text); cursor: pointer; transition: background 0.12s, border-color 0.12s; font-family: inherit; }
+  .pill:hover, .pill.selected { background: var(--purple-light); border-color: var(--purple-mid); color: var(--purple-dark); }
+  .wow-center { align-items: center; text-align: center; gap: 14px; }
+  .stat-row { display: flex; gap: 10px; width: 100%; max-width: 320px; }
+  .stat-chip { flex: 1; background: var(--bg-secondary); border-radius: var(--radius-md); padding: 12px 8px; text-align: center; border: 0.5px solid var(--border); }
+  .stat-num { font-size: 22px; font-weight: 600; color: var(--purple); }
+  .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .finish-body { gap: 18px; max-width: 440px; margin: 0 auto; width: 100%; }
+  input.text-input { font-family: inherit; font-size: 14px; padding: 9px 12px; border-radius: var(--radius-md); border: 0.5px solid var(--border-md); background: var(--bg); color: var(--text); width: 100%; }
+  input.text-input:focus { outline: none; border-color: var(--purple); }
+  .payoff-center { align-items: center; text-align: center; gap: 16px; padding: 28px 28px; }
+  .app-preview-card { background: var(--bg-secondary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); width: 100%; max-width: 340px; padding: 16px; overflow: hidden; }
+  .finish-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 340px; }
+  .finish-card { background: var(--bg-secondary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px; cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.12s; }
+  .finish-card:hover { border-color: var(--purple-mid); background: var(--bg); }
+  .finish-card i { font-size: 20px; color: var(--purple); margin-bottom: 6px; display: block; }
+  .finish-card-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .finish-card-sub { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+  .finish-card.wide { grid-column: span 2; }
+  /* Checklist preview styles */
+  .cl-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid #f0f0f0; font-size: 11px; color: #444; }
+  .cl-box { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid #ccc; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .cl-box.checked { background: var(--teal); border-color: var(--teal); }
+  .cl-box.checked::after { content: '✓'; color: #fff; font-size: 8px; }
+  /* Quiz preview styles */
+  .quiz-q { font-size: 12px; font-weight: 600; color: #222; margin-bottom: 8px; }
+  .quiz-opt { padding: 5px 10px; border: 0.5px solid #ddd; border-radius: 6px; font-size: 11px; color: #555; margin-bottom: 5px; cursor: pointer; }
+  .quiz-opt.active { background: #FFF0E8; border-color: #D85A30; color: #B84820; }
+  @media (max-width: 560px) {
+    .choice-grid { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; }
+    .panel + .panel { border-left: none; border-top: 0.5px solid var(--border); }
+    .screen-body { padding: 24px 20px; }
+    .headline { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- S1: Landing -->
+  <div class="screen active" id="s1">
+    <div class="screen-body landing-center">
+      <div class="wordmark">VIBECODE</div>
+      <h1 class="headline" style="font-size:32px; max-width:380px;">Build your first app today.<br>No experience needed.</h1>
+      <p class="subhead" style="max-width:320px;">You don't need to know how to code. Just know what you want.</p>
+      <button class="btn-primary" style="margin-top:14px; padding:13px 36px; font-size:15px;" onclick="go(2)">Let's build something <i class="ti ti-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- S2: Choose -->
+  <div class="screen" id="s2">
+    <div class="screen-body">
+      <h2 class="headline" style="font-size:22px;">What would you love to build?</h2>
+      <p class="subhead">Pick one to start. You can always build more later.</p>
+      <div class="choice-grid">
+        <div class="choice-card" onclick="selectChoice(this,'website')">
+          <div class="choice-icon">🌐</div>
+          <div class="choice-title">A little website about me</div>
+        </div>
+        <div class="choice-card" onclick="selectChoice(this,'checklist')">
+          <div class="choice-icon">✅</div>
+          <div class="choice-title">A simple daily checklist</div>
+        </div>
+        <div class="choice-card" onclick="selectChoice(this,'quiz')">
+          <div class="choice-icon">🎉</div>
+          <div class="choice-title">A fun quiz for my friends</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-footer">
+      <button class="btn-ghost" onclick="go(1)">Back</button>
+      <button class="btn-primary" id="choice-btn" disabled onclick="go(3)">Continue <i class="ti ti-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- S3: Welcome -->
+  <div class="screen" id="s3">
+    <div class="screen-body" style="max-width:440px; margin:0 auto; width:100%;">
+      <div style="font-size:36px; margin-bottom:10px;">👋</div>
+      <h2 class="headline" style="font-size:22px;">Great choice. Let's build it together.</h2>
+      <p class="subhead">One small step at a time. Each takes about 2 minutes — and by the end, you'll have something real.</p>
+      <div class="check-list">
+        <div class="check-item"><span class="check-circle purple">5</span> short steps, about 2 minutes each</div>
+        <div class="check-item"><span class="check-circle teal"><i class="ti ti-check"></i></span> no technical knowledge needed</div>
+        <div class="check-item"><span class="check-circle teal"><i class="ti ti-check"></i></span> you'll ship something real at the end</div>
+      </div>
+    </div>
+    <div class="screen-footer">
+      <button class="btn-ghost" onclick="go(2)">Back</button>
+      <button class="btn-primary" onclick="go(4)">I'm ready <i class="ti ti-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- S4: Step 1 — First prompt -->
+  <div class="screen" id="s4">
+    <div class="progress-bar">
+      <div class="dot done"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      <span class="progress-label">Step 1 of 5</span>
+    </div>
+    <div class="split" style="flex:1; min-height:0;">
+      <div class="panel" style="gap:8px;">
+        <div class="step-badge"><i class="ti ti-message"></i> Your first prompt</div>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.6;">Think of this like texting a capable assistant. Fill in your details below — then hit Send.</p>
+
+        <!-- Website-specific inputs -->
+        <div id="website-inputs" style="display:none; flex-direction:column; gap:8px;">
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <label style="font-size:11px; font-weight:600; color:var(--text-hint); text-transform:uppercase; letter-spacing:0.07em;">Your name</label>
+            <input type="text" class="text-input" id="creator-name" placeholder="e.g. Alex Johnson" oninput="updatePrompt1()" />
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <label style="font-size:11px; font-weight:600; color:var(--text-hint); text-transform:uppercase; letter-spacing:0.07em;">A short description of you</label>
+            <textarea class="prompt-box" id="creator-desc" placeholder="e.g. Designer, dog lover, and amateur chef based in London." style="min-height:60px;" oninput="updatePrompt1()"></textarea>
+          </div>
+        </div>
+
+        <div class="panel-label">Your message to the AI</div>
+        <textarea class="prompt-box" id="prompt1" style="min-height:70px;"></textarea>
+        <button class="send-btn" id="send1" onclick="sendPrompt1()"><i class="ti ti-send"></i> Send</button>
+        <div id="callout1" style="display:none;" class="callout">✨ You just wrote your first prompt. The AI understood it perfectly.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-label">Live preview</div>
+        <div class="preview-frame" id="preview1">
+          <div class="preview-placeholder"><i class="ti ti-layout-2"></i>Your app appears here</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-footer">
+      <button class="btn-ghost" onclick="go(3)">Back</button>
+      <button class="btn-primary" id="next1" disabled onclick="go(5)">Next step <i class="ti ti-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- S5: Wow -->
+  <div class="screen" id="s5">
+    <div class="progress-bar">
+      <div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+      <span class="progress-label">Step 1 complete</span>
+    </div>
+    <div class="screen-body wow-center">
+      <div style="font-size:44px;">🎉</div>
+      <h2 class="headline" style="font-size:22px;">You just gave the AI its first instruction.</h2>
+      <p class="subhead" style="max-width:340px;">That's called a <strong>prompt</strong>. You're already doing this.<br><br>Most people think you need to learn code to build apps. You just proved that wrong.</p>
+      <div class="stat-row">
+        <div class="stat-chip"><div class="stat-num">1</div><div class="stat-lbl">prompt sent</div></div>
+        <div class="stat-chip"><div class="stat-num">1</div><div class="stat-lbl">app started</div></div>
+        <div class="stat-chip"><div class="stat-num">4</div><div class="stat-lbl">steps left</div></div>
+      </div>
+    </div>
+    <div class="screen-footer">
+      <button class="btn-primary" onclick="go(6)">Keep going <i class="ti ti-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- S6: Step 2 — Change something -->
+  <div class="screen" id="s6">
+    <div class="progress-bar">
+      <div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div>
+      <span class="progress-label">Step 2 of 5</span>
+    </div>
+    <div class="split" style="flex:1; min-height:0;">
+      <div class="panel">
+        <div class="step-badge"><i class="ti ti-palette"></i> Make it yours</div>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.6;">Tell the AI to change something. Pick a suggestion or write your own.</p>
+        <div class="pill-row" id="pills2"></div>
+        <textarea class="prompt-box" id="prompt2" placeholder="Or write your own change here..." oninput="document.getElementById('send2').disabled=false;"></textarea>
+        <button class="send-btn" id="send2" onclick="sendPrompt2()"><i class="ti ti-send"></i> Send</button>
+        <div id="callout2" style="display:none;" class="callout">💡 The AI understood plain English. No code needed — just say what you want.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-label">Live preview</div>
+        <div class="preview-frame" id="preview2"></div>
+      </div>
+    </div>
+    <div class="screen-footer">
+      <button class="btn-ghost" onclick="go(5)">Back</button>
+      <button class="btn-primary" id="next2" disabled onclick="go(7)">Next step <i class="ti ti-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- S7: Step 3 — Fix something -->
+  <div class="screen" id="s7">
+    <div class="progress-bar">
+      <div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div>
+      <span class="progress-label">Step 3 of 5</span>
+    </div>
+    <div class="split" style="flex:1; min-height:0;">
+      <div class="panel">
+        <div class="step-badge"><i class="ti ti-tool"></i> Fix something</div>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.6;">Nothing's perfect first try — and that's totally fine. Tell the AI something you don't like.</p>
+        <div class="pill-row" id="pills3"></div>
+        <textarea class="prompt-box" id="prompt3" placeholder="Tell the AI what you want to change..." oninput="document.getElementById('send3').disabled=false;"></textarea>
+        <button class="send-btn" id="send3" onclick="sendPrompt3()"><i class="ti ti-send"></i> Send</button>
+        <div id="callout3" style="display:none;" class="callout">🔄 Iteration is how pros work too. You're not fixing a mistake — you're refining.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-label">Live preview</div>
+        <div class="preview-frame" id="preview3"></div>
+      </div>
+    </div>
+    <div class="screen-footer">
+      <button class="btn-ghost" onclick="go(6)">Back</button>
+      <button class="btn-primary" id="next3" disabled onclick="go(8)">Almost done <i class="ti ti-arrow-right"></i></button>
+    </div>
+  </div>
+
+  <!-- S8: Finish -->
+  <div class="screen" id="s8">
+    <div class="progress-bar">
+      <div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div>
+      <span class="progress-label">Final step</span>
+    </div>
+    <div class="screen-body finish-body">
+      <div class="step-badge"><i class="ti ti-flag"></i> Last step</div>
+      <h2 class="headline" style="font-size:20px;">Give your app a name and a final feeling.</h2>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label style="font-size:13px; color:var(--text-muted);" id="name-label">App name</label>
+        <input type="text" class="text-input" id="app-name" placeholder="e.g. Alex's Corner" />
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <label style="font-size:13px; color:var(--text-muted);">How should it feel overall?</label>
+        <div class="pill-row">
+          <button class="pill" onclick="setVibe(this)">Warm and personal</button>
+          <button class="pill" onclick="setVibe(this)">Clean and minimal</button>
+          <button class="pill" onclick="setVibe(this)">Bold and energetic</button>
+          <button class="pill" onclick="setVibe(this)">Calm and professional</button>
+        </div>
+      </div>
+    </div>
+    <div class="screen-footer">
+      <button class="btn-ghost" onclick="go(7)">Back</button>
+      <button class="btn-primary" onclick="go(9)">Finish my app ✨</button>
+    </div>
+  </div>
+
+  <!-- S9: Payoff -->
+  <div class="screen" id="s9">
+    <div class="screen-body payoff-center">
+      <div style="font-size:44px;">🚀</div>
+      <h2 class="headline" style="font-size:24px;">That's your first app.<br>You built it.</h2>
+      <div class="app-preview-card">
+        <div id="final-preview"></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-chip"><div class="stat-num">5</div><div class="stat-lbl">prompts written</div></div>
+        <div class="stat-chip"><div class="stat-num">3</div><div class="stat-lbl">edits made</div></div>
+        <div class="stat-chip"><div class="stat-num">1</div><div class="stat-lbl">app shipped</div></div>
+      </div>
+      <div class="finish-grid">
+        <div class="finish-card" onclick="openModal('share-modal')" style="cursor:pointer;"><i class="ti ti-share"></i><div class="finish-card-title">Share it</div><div class="finish-card-sub">Copy a link to show anyone</div></div>
+        <div class="finish-card" onclick="openModal('build-modal')" style="cursor:pointer;"><i class="ti ti-hammer"></i><div class="finish-card-title">Keep building</div><div class="finish-card-sub">Add more to this app</div></div>
+        <div class="finish-card wide" onclick="restart()"><i class="ti ti-refresh"></i><div class="finish-card-title">Start over</div><div class="finish-card-sub">Try a different app type from the beginning</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share modal -->
+  <div id="share-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:100; align-items:center; justify-content:center;">
+    <div style="background:#fff; border-radius:16px; padding:32px 28px; max-width:380px; width:90%; box-shadow:0 8px 40px rgba(0,0,0,0.18); text-align:center;">
+      <div style="font-size:36px; margin-bottom:12px;">🔗</div>
+      <h3 style="font-size:18px; font-weight:600; color:#1a1a1a; margin-bottom:8px;">Sharing is coming soon</h3>
+      <p style="font-size:14px; color:#666; line-height:1.65; margin-bottom:24px;">When you publish your app, you'll get a real link to share with anyone — no account needed. They'll be able to open it straight in their browser.</p>
+      <div style="background:#f7f7f5; border-radius:10px; padding:12px 16px; margin-bottom:20px; display:flex; align-items:center; gap:10px;">
+        <span style="font-size:12px; color:#999; flex:1; text-align:left; font-family:monospace;">yourapp.vibecode.app/share/••••</span>
+        <span style="font-size:11px; background:#EEEDFE; color:#534AB7; padding:3px 10px; border-radius:20px; font-weight:500;">Soon</span>
+      </div>
+      <button onclick="closeModal('share-modal')" style="background:#7F77DD; color:#fff; border:none; border-radius:8px; padding:10px 28px; font-size:14px; font-weight:500; cursor:pointer; font-family:inherit; width:100%;">Got it</button>
+    </div>
+  </div>
+
+  <!-- Keep building modal -->
+  <div id="build-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:100; align-items:center; justify-content:center;">
+    <div style="background:#fff; border-radius:16px; padding:32px 28px; max-width:380px; width:90%; box-shadow:0 8px 40px rgba(0,0,0,0.18);">
+      <div style="font-size:32px; margin-bottom:10px;">🛠️</div>
+      <h3 style="font-size:18px; font-weight:600; color:#1a1a1a; margin-bottom:6px;">What would you like to edit?</h3>
+      <p style="font-size:13px; color:#666; margin-bottom:20px; line-height:1.5;">Jump back into any part of your app and keep refining.</p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button onclick="keepBuilding(2)" style="background:#f7f7f5; border:0.5px solid rgba(0,0,0,0.1); border-radius:10px; padding:14px 16px; text-align:left; cursor:pointer; font-family:inherit; transition:background 0.12s;">
+          <div style="font-size:13px; font-weight:500; color:#1a1a1a; margin-bottom:2px;">🎨 Change something</div>
+          <div style="font-size:12px; color:#666;">Adjust colours, add a quote, change the vibe</div>
+        </button>
+        <button onclick="keepBuilding(3)" style="background:#f7f7f5; border:0.5px solid rgba(0,0,0,0.1); border-radius:10px; padding:14px 16px; text-align:left; cursor:pointer; font-family:inherit; transition:background 0.12s;">
+          <div style="font-size:13px; font-weight:500; color:#1a1a1a; margin-bottom:2px;">🔧 Fix something</div>
+          <div style="font-size:12px; color:#666;">Spacing, polish, layout tweaks</div>
+        </button>
+        <button onclick="keepBuilding(8)" style="background:#f7f7f5; border:0.5px solid rgba(0,0,0,0.1); border-radius:10px; padding:14px 16px; text-align:left; cursor:pointer; font-family:inherit; transition:background 0.12s;">
+          <div style="font-size:13px; font-weight:500; color:#1a1a1a; margin-bottom:2px;">✏️ Change the name or vibe</div>
+          <div style="font-size:12px; color:#666;">Rename your app or switch the overall feel</div>
+        </button>
+      </div>
+      <button onclick="closeModal('build-modal')" style="background:none; border:none; color:#999; font-size:13px; cursor:pointer; font-family:inherit; margin-top:16px; width:100%;">Cancel</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Per-choice content ──────────────────────────────────────────────
+const CONTENT = {
+  website: {
+    prompt1: 'Make me a simple website with my name and a short description of who I am.',
+    pills2: [
+      { label: '🎨 Blue background', text: 'Make the background a soft blue',
+        preview: `<div class="preview-site" style="background:#E6F1FB;">
+          <h2>Your Name</h2><p>A short description about who you are.</p>
+          <div><span class="tag">Creative</span><span class="tag">Curious</span></div>
+        </div>` },
+      { label: '💬 Add a quote', text: 'Add a favourite quote of mine',
+        preview: `<div class="preview-site">
+          <h2>Your Name</h2><p>A short description about who you are.</p>
+          <div><span class="tag">Creative</span><span class="tag">Curious</span></div>
+          <p style="font-size:10px;color:#999;margin-top:10px;font-style:italic;">"The best time to start was yesterday. The next best time is now."</p>
+        </div>` },
+      { label: '✨ More fun vibe', text: 'Make it feel more fun and friendly',
+        preview: `<div class="preview-site" style="background:#FFF8F0;">
+          <h2 style="color:#D85A30;">Hey, I'm Your Name! 👋</h2>
+          <p>A curious human who loves building things and learning new stuff.</p>
+          <div><span class="tag" style="background:#FFF0E8;color:#B84820;">Creative</span><span class="tag" style="background:#FFF0E8;color:#B84820;">Enthusiastic</span></div>
+        </div>` },
+      { label: '🔡 Bigger text', text: 'Make the font bigger and easier to read',
+        preview: `<div class="preview-site">
+          <h2 style="font-size:18px;">Your Name</h2>
+          <p style="font-size:13px;line-height:1.7;">A short description about who you are — nice and easy to read.</p>
+          <div><span class="tag">Creative</span><span class="tag">Curious</span></div>
+        </div>` },
+    ],
+    pills3: [
+      { label: '📐 More space', text: 'The layout feels too cramped, give it more breathing room',
+        preview: `<div class="preview-site" style="padding:22px;">
+          <h2 style="margin-bottom:12px;">Your Name</h2>
+          <p style="margin-bottom:14px;">A creative soul with big ideas and a love of learning.</p>
+          <div style="margin-bottom:14px;"><span class="tag">Creative</span><span class="tag">Curious</span><span class="tag">Builder</span></div>
+        </div>` },
+      { label: '🌈 Warmer colours', text: 'The colours feel a bit dull, make them warmer',
+        preview: `<div class="preview-site" style="background:#FFF8F2;">
+          <h2 style="color:#C4571A;">Your Name</h2>
+          <p style="color:#7A4030;">A creative soul with big ideas and warmth to spare.</p>
+          <div><span class="tag" style="background:#FFE8D6;color:#C4571A;">Creative</span><span class="tag" style="background:#FFE8D6;color:#C4571A;">Warm</span><span class="tag" style="background:#FFE8D6;color:#C4571A;">Builder</span></div>
+        </div>` },
+      { label: '💼 More polished', text: 'Make it look more professional and clean',
+        preview: `<div class="preview-site" style="background:#F8F9FB;padding:20px;">
+          <h2 style="font-size:16px;letter-spacing:-0.02em;color:#111;">Your Name</h2>
+          <p style="font-size:11px;color:#888;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em;">Product Designer · London</p>
+          <p style="color:#444;font-size:11px;line-height:1.7;">A short professional description about who you are and what you do.</p>
+          <div style="margin-top:10px;"><span class="tag" style="background:#EEF0F5;color:#444;">Strategy</span><span class="tag" style="background:#EEF0F5;color:#444;">Design</span></div>
+        </div>` },
+    ],
+    preview1(name, desc) {
+      const n = name || 'Your Name';
+      const d = desc || 'A short description about who you are.';
+      return `<div class="preview-site">
+        <h2>${n}</h2>
+        <p>${d}</p>
+        <div><span class="tag">Creative</span><span class="tag">Curious</span></div>
+      </div>`;
+    },
+    finalPreview(appName) {
+      const crName = getCreatorName();
+      const crDesc = getCreatorDesc();
+      return `<div class="preview-site" style="border-radius:8px;">
+        <h2 style="font-size:14px;">${appName || crName}</h2>
+        <p style="color:#555;font-size:11px;">${crDesc}</p>
+        <div><span class="tag">Creative</span><span class="tag">Curious</span><span class="tag">Builder</span></div>
+      </div>`;
+    },
+    namePlaceholder: "e.g. Alex's Corner",
+  },
+
+  checklist: {
+    prompt1: 'Build me a simple daily checklist app I can use every morning to stay on track.',
+    pills2: [
+      { label: '➕ Add more tasks', text: 'Add some typical morning tasks like Drink water, Exercise, Read',
+        preview: `<div class="preview-site">
+          <h2 style="margin-bottom:10px;">My Checklist</h2>
+          <div class="cl-item"><div class="cl-box checked"></div>Morning walk</div>
+          <div class="cl-item"><div class="cl-box checked"></div>Drink water</div>
+          <div class="cl-item"><div class="cl-box"></div>5 mins stretching</div>
+          <div class="cl-item"><div class="cl-box"></div>Read for 10 mins</div>
+          <div class="cl-item"><div class="cl-box"></div>Gratitude note</div>
+          <div class="cl-item"><div class="cl-box"></div>Check emails</div>
+        </div>` },
+      { label: '🎨 Friendlier look', text: 'Make it feel friendlier and more motivating',
+        preview: `<div class="preview-site" style="background:#F0FBF6;">
+          <h2 style="margin-bottom:4px;color:#0F6E56;">My Daily Wins ✨</h2>
+          <p style="font-size:10px;color:#999;margin-bottom:10px;">You've got this! 💪</p>
+          <div class="cl-item"><div class="cl-box checked"></div>Morning walk</div>
+          <div class="cl-item"><div class="cl-box"></div>Read for 10 mins</div>
+          <div class="cl-item"><div class="cl-box"></div>Gratitude note</div>
+        </div>` },
+      { label: '✅ Bigger checkboxes', text: 'Make the checkboxes bigger and easier to tap',
+        preview: `<div class="preview-site">
+          <h2 style="margin-bottom:10px;">My Checklist</h2>
+          <div class="cl-item" style="padding:8px 0;gap:12px;"><div class="cl-box checked" style="width:20px;height:20px;border-radius:5px;"></div><span style="font-size:12px;">Morning walk</span></div>
+          <div class="cl-item" style="padding:8px 0;gap:12px;"><div class="cl-box" style="width:20px;height:20px;border-radius:5px;"></div><span style="font-size:12px;">Read for 10 mins</span></div>
+          <div class="cl-item" style="padding:8px 0;gap:12px;"><div class="cl-box" style="width:20px;height:20px;border-radius:5px;"></div><span style="font-size:12px;">Gratitude note</span></div>
+        </div>` },
+      { label: '📌 Add a title', text: "Add a title at the top that says My Daily Wins",
+        preview: `<div class="preview-site">
+          <h2 style="margin-bottom:2px;font-size:17px;">My Daily Wins</h2>
+          <p style="font-size:10px;color:#999;margin-bottom:10px;">Friday, your daily checklist</p>
+          <div class="cl-item"><div class="cl-box checked"></div>Morning walk</div>
+          <div class="cl-item"><div class="cl-box"></div>Read for 10 mins</div>
+          <div class="cl-item"><div class="cl-box"></div>Gratitude note</div>
+        </div>` },
+    ],
+    pills3: [
+      { label: '🌈 More colour', text: "It looks a bit plain — add some colour to make it feel alive",
+        preview: `<div class="preview-site" style="background:#F0FBF6;">
+          <h2 style="margin-bottom:4px;color:#0F6E56;font-size:16px;">My Daily Wins ✨</h2>
+          <p style="font-size:10px;color:#1D9E75;margin-bottom:12px;font-weight:500;">2 of 4 complete</p>
+          <div class="cl-item" style="padding:7px 0;"><div class="cl-box checked"></div>Morning walk</div>
+          <div class="cl-item" style="padding:7px 0;"><div class="cl-box checked"></div>Drink water</div>
+          <div class="cl-item" style="padding:7px 0;"><div class="cl-box"></div>Read for 10 mins</div>
+          <div class="cl-item" style="padding:7px 0;"><div class="cl-box"></div>Gratitude note</div>
+        </div>` },
+      { label: '📐 More spacing', text: "The items feel too close together, spread them out",
+        preview: `<div class="preview-site" style="padding:18px;">
+          <h2 style="margin-bottom:14px;">My Daily Wins</h2>
+          <div class="cl-item" style="padding:10px 0;border-bottom:0.5px solid #f0f0f0;"><div class="cl-box checked"></div>Morning walk</div>
+          <div class="cl-item" style="padding:10px 0;border-bottom:0.5px solid #f0f0f0;"><div class="cl-box"></div>Read for 10 mins</div>
+          <div class="cl-item" style="padding:10px 0;"><div class="cl-box"></div>Gratitude note</div>
+        </div>` },
+      { label: '🏆 Add a counter', text: "Show how many tasks I've completed at the top",
+        preview: `<div class="preview-site" style="background:#F0FBF6;padding:18px;">
+          <h2 style="margin-bottom:4px;color:#0F6E56;font-size:16px;">My Daily Wins ✨</h2>
+          <p style="font-size:10px;color:#1D9E75;margin-bottom:12px;font-weight:500;">3 of 5 complete 🎉</p>
+          <div class="cl-item" style="padding:7px 0;"><div class="cl-box checked"></div>Morning walk</div>
+          <div class="cl-item" style="padding:7px 0;"><div class="cl-box checked"></div>Drink water</div>
+          <div class="cl-item" style="padding:7px 0;"><div class="cl-box checked"></div>5 mins stretching</div>
+          <div class="cl-item" style="padding:7px 0;"><div class="cl-box"></div>Read for 10 mins</div>
+          <div class="cl-item" style="padding:7px 0;"><div class="cl-box"></div>Gratitude note</div>
+        </div>` },
+    ],
+    preview1(name, desc) {
+      return `<div class="preview-site">
+        <h2 style="margin-bottom:10px;">My Checklist</h2>
+        <div class="cl-item"><div class="cl-box checked"></div>Morning walk</div>
+        <div class="cl-item"><div class="cl-box"></div>Read for 10 mins</div>
+        <div class="cl-item"><div class="cl-box"></div>Write one thing I'm grateful for</div>
+        <div class="cl-item"><div class="cl-box"></div>Check emails</div>
+      </div>`;
+    },
+    finalPreview(name) {
+      return `<div class="preview-site" style="border-radius:8px;background:#F0FBF6;">
+        <h2 style="font-size:14px;color:#0F6E56;">${name} ✨</h2>
+        <p style="color:#555;font-size:11px;margin-bottom:8px;">3 of 5 complete today</p>
+        <div class="cl-item"><div class="cl-box checked"></div>Morning walk</div>
+        <div class="cl-item"><div class="cl-box checked"></div>Drink water</div>
+        <div class="cl-item"><div class="cl-box"></div>Read for 10 mins</div>
+      </div>`;
+    },
+    namePlaceholder: 'e.g. My Daily Wins',
+  },
+
+  quiz: {
+    prompt1: 'Make me a fun quiz for my friends — 3 questions about me that they have to guess.',
+    pills2: [
+      { label: '🎨 Brighter colours', text: 'Make it more colourful and exciting',
+        preview: `<div class="preview-site" style="background:#FFF8E8;">
+          <h2 style="margin-bottom:4px;color:#B84820;">How well do you know me? 🎉</h2>
+          <p style="font-size:10px;color:#D85A30;margin-bottom:10px;font-weight:500;">Question 1 of 3</p>
+          <div class="quiz-q">What's my go-to weekend activity?</div>
+          <div class="quiz-opt active">A. Hiking 🥾</div>
+          <div class="quiz-opt">B. Netflix 🍕</div>
+          <div class="quiz-opt">C. Brunch ☕</div>
+        </div>` },
+      { label: '😂 Funnier questions', text: 'Make the questions funnier and more unexpected',
+        preview: `<div class="preview-site">
+          <h2 style="margin-bottom:10px;">How well do you know me? 🤔</h2>
+          <div class="quiz-q">My most controversial opinion is…</div>
+          <div class="quiz-opt active">A. Pineapple belongs on pizza 🍍</div>
+          <div class="quiz-opt">B. Breakfast is overrated 🥱</div>
+          <div class="quiz-opt">C. Cats > Dogs. Always. 🐱</div>
+        </div>` },
+      { label: '🏆 Add a score', text: 'Show a score at the end based on how many they got right',
+        preview: `<div class="preview-site" style="background:#FFFBF0;">
+          <h2 style="margin-bottom:4px;">How well do you know me?</h2>
+          <p style="font-size:10px;color:#999;margin-bottom:10px;">Question 2 of 3</p>
+          <div class="quiz-q">What's my hidden talent?</div>
+          <div class="quiz-opt">A. Beatboxing 🎤</div>
+          <div class="quiz-opt active">B. Speed typing ⌨️</div>
+          <div class="quiz-opt">C. Memorising film quotes 🎬</div>
+          <p style="font-size:10px;color:#B84820;margin-top:8px;font-weight:500;">Score: 1/1 so far 🔥</p>
+        </div>` },
+      { label: '🎉 More personality', text: "Give it more of my personality — make it feel uniquely mine",
+        preview: `<div class="preview-site" style="background:#FFF8E8;">
+          <h2 style="margin-bottom:4px;color:#B84820;font-size:14px;">The Ultimate [Your Name] Quiz 🌟</h2>
+          <p style="font-size:10px;color:#999;margin-bottom:10px;">Only true fans will get 3/3</p>
+          <div class="quiz-q">What would I order at a coffee shop?</div>
+          <div class="quiz-opt">A. Oat flat white ☕</div>
+          <div class="quiz-opt active">B. Iced matcha, always 🍵</div>
+          <div class="quiz-opt">C. Just water, thanks 💧</div>
+        </div>` },
+    ],
+    pills3: [
+      { label: '🖋 Bigger text', text: 'The text is too small on mobile, make it bigger',
+        preview: `<div class="preview-site" style="background:#FFF8E8;padding:18px;">
+          <h2 style="margin-bottom:4px;color:#B84820;font-size:16px;">How well do you know me? 🎉</h2>
+          <p style="font-size:11px;color:#D85A30;margin-bottom:12px;font-weight:500;">Question 2 of 3</p>
+          <div class="quiz-q" style="font-size:14px;">If I won the lottery tomorrow, I'd first…</div>
+          <div class="quiz-opt" style="font-size:13px;padding:8px 12px;">A. Book a one-way flight ✈️</div>
+          <div class="quiz-opt active" style="font-size:13px;padding:8px 12px;">B. Buy my mum a house 🏡</div>
+          <div class="quiz-opt" style="font-size:13px;padding:8px 12px;">C. Invest every penny 📈</div>
+        </div>` },
+      { label: '⚡ Snappier options', text: 'The answer options feel too long, keep them short and punchy',
+        preview: `<div class="preview-site" style="background:#FFF8E8;padding:18px;">
+          <h2 style="margin-bottom:4px;color:#B84820;font-size:15px;">How well do you know me? 🎉</h2>
+          <p style="font-size:10px;color:#D85A30;margin-bottom:10px;">Question 2 of 3</p>
+          <div class="quiz-q" style="font-size:13px;">Lottery win — first thing I do?</div>
+          <div class="quiz-opt" style="font-size:12px;padding:6px 10px;">A. One-way flight ✈️</div>
+          <div class="quiz-opt active" style="font-size:12px;padding:6px 10px;">B. House for mum 🏡</div>
+          <div class="quiz-opt" style="font-size:12px;padding:6px 10px;">C. Invest it all 📈</div>
+        </div>` },
+      { label: '🌟 Better ending', text: "The results screen is boring — make it more celebratory",
+        preview: `<div class="preview-site" style="background:#FFF8E8;padding:18px;text-align:center;">
+          <div style="font-size:28px;margin-bottom:6px;">🎊</div>
+          <h2 style="color:#B84820;font-size:15px;margin-bottom:4px;">You got 2 out of 3!</h2>
+          <p style="font-size:11px;color:#D85A30;margin-bottom:10px;font-weight:500;">Not bad — you clearly pay attention 👀</p>
+          <p style="font-size:10px;color:#888;line-height:1.5;">You nailed the coffee order but missed the holiday one. Better luck next time!</p>
+          <div style="margin-top:10px;"><span class="tag orange">Play again</span><span class="tag orange" style="margin-left:4px;">Share result</span></div>
+        </div>` },
+    ],
+    preview1(name, desc) {
+      return `<div class="preview-site">
+        <h2 style="margin-bottom:10px;">How well do you know me? 🤔</h2>
+        <div class="quiz-q">1. What's my go-to weekend activity?</div>
+        <div class="quiz-opt active">A. Hiking in the hills 🥾</div>
+        <div class="quiz-opt">B. Netflix and snacks 🍕</div>
+        <div class="quiz-opt">C. Brunch with friends ☕</div>
+      </div>`;
+    },
+    finalPreview(name) {
+      return `<div class="preview-site" style="border-radius:8px;background:#FFF8E8;">
+        <h2 style="font-size:14px;color:#B84820;">${name} 🎉</h2>
+        <p style="color:#555;font-size:11px;margin-bottom:8px;">3 cheeky questions about me</p>
+        <div class="quiz-opt active" style="font-size:10px;">A. Pineapple belongs on pizza 🍍</div>
+        <div class="quiz-opt" style="font-size:10px;">B. Buy my mum a house 🏡</div>
+        <span class="tag orange">Share with friends →</span>
+      </div>`;
+    },
+    namePlaceholder: 'e.g. The Ultimate Me Quiz',
+  }
+};
+
+// ── State ──────────────────────────────────────────────────────────
+let choiceKey = null;
+let selectedPill2 = null;
+let selectedPill3 = null;
+
+// ── Navigation ─────────────────────────────────────────────────────
+function go(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s' + n).classList.add('active');
+  if (n === 9) renderPayoff();
+}
+
+// ── Choice selection ───────────────────────────────────────────────
+function selectChoice(el, key) {
+  document.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  choiceKey = key;
+  document.getElementById('choice-btn').disabled = false;
+}
+
+// ── Populate dynamic screens when entering them ────────────────────
+// We hook into go(4) to seed prompt1 and go(6)/(7) to seed pills/previews
+const _go = go;
+function go(n) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s' + n).classList.add('active');
+  const c = CONTENT[choiceKey];
+  if (n === 4 && c) {
+    // Show website-specific inputs only for website type
+    const wi = document.getElementById('website-inputs');
+    if (choiceKey === 'website') {
+      wi.style.display = 'flex';
+      updatePrompt1(); // seed prompt from current input values
+    } else {
+      wi.style.display = 'none';
+      document.getElementById('prompt1').value = c.prompt1;
+    }
+  }
+  if (n === 6 && c) {
+    selectedPill2 = 0;
+    renderPills('pills2', 'prompt2', c.pills2, 2);
+    document.getElementById('preview2').innerHTML = choiceKey === 'website' ? c.preview1(getCreatorName(), getCreatorDesc()) : c.preview1();
+  }
+  if (n === 7 && c) {
+    selectedPill3 = 0;
+    renderPills('pills3', 'prompt3', c.pills3, 3);
+    const prev2pill = selectedPill2 || c.pills2[0];
+    document.getElementById('preview3').innerHTML = injectCreator(prev2pill.preview);
+  }
+  if (n === 8 && c) {
+    document.getElementById('app-name').placeholder = c.namePlaceholder;
+  }
+  if (n === 9) renderPayoff();
+}
+
+function previewShell(inner) { return inner; }
+
+function renderPills(containerId, targetId, pills, stateVar) {
+  const row = document.getElementById(containerId);
+  row.innerHTML = '';
+  // reset selection when pills are re-rendered
+  if (stateVar === 2) selectedPill2 = null;
+  if (stateVar === 3) selectedPill3 = null;
+  pills.forEach((p) => {
+    const btn = document.createElement('button');
+    btn.className = 'pill';
+    btn.textContent = p.label;
+    btn.onclick = () => {
+      row.querySelectorAll('.pill').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById(targetId).value = p.text;
+      if (stateVar === 2) {
+        selectedPill2 = p;
+        // re-enable send button in case it was already used
+        const sb = document.getElementById('send2');
+        sb.disabled = false;
+        sb.innerHTML = '<i class="ti ti-send"></i> Send';
+      }
+      if (stateVar === 3) {
+        selectedPill3 = p;
+        const sb = document.getElementById('send3');
+        sb.disabled = false;
+        sb.innerHTML = '<i class="ti ti-send"></i> Send';
+      }
+    };
+    row.appendChild(btn);
+  });
+}
+
+// ── Creator info helpers ───────────────────────────────────────────
+function getCreatorName() {
+  const v = document.getElementById('creator-name').value.trim();
+  return v || 'Your Name';
+}
+function getCreatorDesc() {
+  const v = document.getElementById('creator-desc').value.trim();
+  return v || 'A short description about who you are.';
+}
+function updatePrompt1() {
+  if (choiceKey !== 'website') return;
+  const name = getCreatorName();
+  const desc = getCreatorDesc();
+  document.getElementById('prompt1').value =
+    `Make me a simple website with my name (${name}) and this description: "${desc}"`;
+}
+
+// ── Send handlers ──────────────────────────────────────────────────
+function sendPrompt1() {
+  const btn = document.getElementById('send1');
+  btn.textContent = 'Sending…'; btn.disabled = true;
+  setTimeout(() => {
+    const c = CONTENT[choiceKey];
+    const name = choiceKey === 'website' ? getCreatorName() : null;
+    const desc = choiceKey === 'website' ? getCreatorDesc() : null;
+    document.getElementById('preview1').innerHTML = c.preview1(name, desc);
+    document.getElementById('callout1').style.display = 'block';
+    document.getElementById('next1').disabled = false;
+    btn.innerHTML = '<i class="ti ti-check"></i> Sent';
+  }, 1200);
+}
+
+function injectCreator(previewHtml) {
+  if (choiceKey !== 'website') return previewHtml;
+  const name = getCreatorName();
+  const desc = getCreatorDesc();
+  // Replace name placeholder
+  let out = previewHtml.replace(/Your Name/g, name);
+  // Replace ALL description placeholder variants
+  const descPatterns = [
+    /A short description about who you are(\s*—[^<"]*)?\.?/g,
+    /A creative soul with big ideas and a love of learning\./g,
+    /A creative soul with big ideas and warmth to spare\./g,
+    /A short professional description about who you are and what you do\./g,
+    /A curious human who loves building things and learning new stuff\./g,
+  ];
+  descPatterns.forEach(pat => { out = out.replace(pat, desc); });
+  return out;
+}
+
+function sendPrompt2() {
+  const txt = document.getElementById('prompt2').value.trim();
+  if (!txt) return;
+  const btn = document.getElementById('send2');
+  btn.textContent = 'Sending…'; btn.disabled = true;
+  setTimeout(() => {
+    const c = CONTENT[choiceKey];
+    const pill = selectedPill2 || c.pills2[0];
+    document.getElementById('preview2').innerHTML = injectCreator(pill.preview);
+    document.getElementById('callout2').style.display = 'block';
+    document.getElementById('next2').disabled = false;
+    btn.innerHTML = '<i class="ti ti-check"></i> Sent';
+  }, 1100);
+}
+
+function sendPrompt3() {
+  const txt = document.getElementById('prompt3').value.trim();
+  if (!txt) return;
+  const btn = document.getElementById('send3');
+  btn.textContent = 'Sending…'; btn.disabled = true;
+  setTimeout(() => {
+    const c = CONTENT[choiceKey];
+    const pill = selectedPill3 || c.pills3[0];
+    document.getElementById('preview3').innerHTML = injectCreator(pill.preview);
+    document.getElementById('callout3').style.display = 'block';
+    document.getElementById('next3').disabled = false;
+    btn.innerHTML = '<i class="ti ti-check"></i> Sent';
+  }, 1100);
+}
+
+// ── Payoff ─────────────────────────────────────────────────────────
+function renderPayoff() {
+  const c = CONTENT[choiceKey];
+  if (!c) return;
+  const nm = document.getElementById('app-name').value.trim() || 'Your App';
+  document.getElementById('final-preview').innerHTML = c.finalPreview(nm);
+}
+
+// ── Modal helpers ──────────────────────────────────────────────────
+function openModal(id) {
+  const m = document.getElementById(id);
+  m.style.display = 'flex';
+}
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+function keepBuilding(screen) {
+  closeModal('build-modal');
+  // Reset the send buttons on the target screen so they're usable again
+  if (screen === 2) {
+    const s = document.getElementById('send2');
+    s.disabled = false;
+    s.innerHTML = '<i class="ti ti-send"></i> Send';
+    document.getElementById('callout2').style.display = 'none';
+    document.getElementById('next2').disabled = false;
+  }
+  if (screen === 3) {
+    const s = document.getElementById('send3');
+    s.disabled = false;
+    s.innerHTML = '<i class="ti ti-send"></i> Send';
+    document.getElementById('callout3').style.display = 'none';
+    document.getElementById('next3').disabled = false;
+  }
+  go(screen);
+}
+// Close modal on backdrop click
+document.addEventListener('click', function(e) {
+  ['share-modal','build-modal'].forEach(id => {
+    const m = document.getElementById(id);
+    if (e.target === m) closeModal(id);
+  });
+});
+
+// ── Helpers ────────────────────────────────────────────────────────
+function setVibe(el) {
+  document.querySelectorAll('#s8 .pill').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function restart() {
+  choiceKey = null;
+  selectedPill2 = null;
+  selectedPill3 = null;
+  document.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('choice-btn').disabled = true;
+  ['next1','next2','next3'].forEach(id => document.getElementById(id).disabled = true);
+  ['send1','send2','send3'].forEach(id => {
+    const b = document.getElementById(id);
+    b.disabled = false;
+    b.innerHTML = '<i class="ti ti-send"></i> Send';
+  });
+  ['callout1','callout2','callout3'].forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById('app-name').value = '';
+  document.getElementById('creator-name').value = '';
+  document.getElementById('creator-desc').value = '';
+  ['prompt1','prompt2','prompt3'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('preview1').innerHTML = '<div class="preview-placeholder"><i class="ti ti-layout-2"></i>Your app appears here</div>';
+  go(1);
+}
+</script>
+</body>
+</html>
