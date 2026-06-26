@@ -91,6 +91,15 @@
   .quiz-q { font-size: 12px; font-weight: 600; color: #222; margin-bottom: 8px; }
   .quiz-opt { padding: 5px 10px; border: 0.5px solid #ddd; border-radius: 6px; font-size: 11px; color: #555; margin-bottom: 5px; cursor: pointer; }
   .quiz-opt.active { background: #FFF0E8; border-color: #D85A30; color: #B84820; }
+  /* Quiz editor */
+  .quiz-editor-q { display:flex; flex-direction:column; gap:5px; background:var(--bg-secondary); border-radius:var(--radius-md); padding:10px 12px; border:0.5px solid var(--border); }
+  .quiz-editor-q label { font-size:10px; font-weight:600; color:var(--text-hint); text-transform:uppercase; letter-spacing:0.06em; }
+  .quiz-editor-q input { font-family:inherit; font-size:12px; padding:5px 8px; border-radius:6px; border:0.5px solid var(--border-md); background:var(--bg); color:var(--text); width:100%; }
+  .quiz-editor-q input:focus { outline:none; border-color:var(--purple); }
+  .quiz-editor-q .opts-grid { display:flex; flex-direction:column; gap:4px; margin-top:2px; }
+  .quiz-editor-q .opt-row { display:flex; align-items:center; gap:6px; }
+  .quiz-editor-q .opt-label { font-size:11px; color:var(--text-muted); font-weight:500; flex-shrink:0; }
+
   @media (max-width: 560px) {
     .choice-grid { grid-template-columns: 1fr; }
     .split { grid-template-columns: 1fr; }
@@ -186,9 +195,17 @@
         <div id="callout1" style="display:none;" class="callout">✨ You just wrote your first prompt. The AI understood it perfectly.</div>
       </div>
       <div class="panel">
-        <div class="panel-label">Live preview</div>
-        <div class="preview-frame" id="preview1">
+        <div class="panel-label" id="preview1-label">Live preview</div>
+        <!-- Static preview (website / checklist) -->
+        <div class="preview-frame" id="preview1" style="flex:1;">
           <div class="preview-placeholder"><i class="ti ti-layout-2"></i>Your app appears here</div>
+        </div>
+        <!-- Editable quiz editor (quiz only, shown after send) -->
+        <div id="quiz-editor" style="display:none; flex:1; overflow:auto; display:none; flex-direction:column; gap:10px;">
+          <p style="font-size:12px; color:var(--text-muted); line-height:1.5;">✏️ Your questions are ready — edit any of them to make them yours, then save.</p>
+          <div id="quiz-questions-editor" style="display:flex; flex-direction:column; gap:12px;"></div>
+          <button id="save-quiz-btn" onclick="saveQuiz()" style="align-self:flex-end; background:var(--teal); color:#fff; border:none; border-radius:var(--radius-md); padding:8px 18px; font-size:13px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:5px;"><i class="ti ti-device-floppy"></i> Save questions</button>
+          <div id="quiz-saved-callout" style="display:none;" class="callout">✅ Questions saved! Hit "Next step" when you're ready.</div>
         </div>
       </div>
     </div>
@@ -236,7 +253,15 @@
       </div>
       <div class="panel">
         <div class="panel-label">Live preview</div>
-        <div class="preview-frame" id="preview2"></div>
+        <!-- Static preview (website / checklist) -->
+        <div class="preview-frame" id="preview2" style="flex:1;"></div>
+        <!-- Editable quiz editor for step 2 (quiz only) -->
+        <div id="quiz-editor2" style="display:none; flex:1; overflow:auto; flex-direction:column; gap:10px;">
+          <p style="font-size:12px; color:var(--text-muted); line-height:1.5;">✏️ Edit your questions to match this new style, then save.</p>
+          <div id="quiz-questions-editor2" style="display:flex; flex-direction:column; gap:12px;"></div>
+          <button onclick="saveQuiz2()" style="align-self:flex-end; background:var(--teal); color:#fff; border:none; border-radius:var(--radius-md); padding:8px 18px; font-size:13px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:5px;"><i class="ti ti-device-floppy"></i> Save questions</button>
+          <div id="quiz-saved-callout2" style="display:none;" class="callout">✅ Questions saved! Hit "Next step" when you're ready.</div>
+        </div>
       </div>
     </div>
     <div class="screen-footer">
@@ -525,11 +550,19 @@ const CONTENT = {
       { label: '🎨 Brighter colours', text: 'Make it more colourful and exciting',
         preview: `<div class="preview-site" style="background:#FFF8E8;">
           <h2 style="margin-bottom:4px;color:#B84820;">How well do you know me? 🎉</h2>
-          <p style="font-size:10px;color:#D85A30;margin-bottom:10px;font-weight:500;">Question 1 of 3</p>
+          <p style="font-size:10px;color:#D85A30;margin-bottom:8px;font-weight:500;">Question 1 of 3</p>
           <div class="quiz-q">What's my go-to weekend activity?</div>
           <div class="quiz-opt active">A. Hiking 🥾</div>
           <div class="quiz-opt">B. Netflix 🍕</div>
           <div class="quiz-opt">C. Brunch ☕</div>
+          <div class="quiz-q" style="margin-top:8px;">What would I order at a coffee shop?</div>
+          <div class="quiz-opt">A. Oat flat white ☕</div>
+          <div class="quiz-opt active">B. Iced matcha 🍵</div>
+          <div class="quiz-opt">C. Just water 💧</div>
+          <div class="quiz-q" style="margin-top:8px;">My hidden talent is…</div>
+          <div class="quiz-opt">A. Beatboxing 🎤</div>
+          <div class="quiz-opt">B. Speed typing ⌨️</div>
+          <div class="quiz-opt active">C. Film quotes 🎬</div>
         </div>` },
       { label: '😂 Funnier questions', text: 'Make the questions funnier and more unexpected',
         preview: `<div class="preview-site">
@@ -538,25 +571,49 @@ const CONTENT = {
           <div class="quiz-opt active">A. Pineapple belongs on pizza 🍍</div>
           <div class="quiz-opt">B. Breakfast is overrated 🥱</div>
           <div class="quiz-opt">C. Cats > Dogs. Always. 🐱</div>
+          <div class="quiz-q" style="margin-top:8px;">If I won the lottery I'd first…</div>
+          <div class="quiz-opt">A. Book a one-way flight ✈️</div>
+          <div class="quiz-opt active">B. Buy my mum a house 🏡</div>
+          <div class="quiz-opt">C. Invest every penny 📈</div>
+          <div class="quiz-q" style="margin-top:8px;">My love language is…</div>
+          <div class="quiz-opt active">A. Acts of service 🛠️</div>
+          <div class="quiz-opt">B. Quality time ⏱️</div>
+          <div class="quiz-opt">C. Snacks 🍕</div>
         </div>` },
       { label: '🏆 Add a score', text: 'Show a score at the end based on how many they got right',
         preview: `<div class="preview-site" style="background:#FFFBF0;">
           <h2 style="margin-bottom:4px;">How well do you know me?</h2>
-          <p style="font-size:10px;color:#999;margin-bottom:10px;">Question 2 of 3</p>
-          <div class="quiz-q">What's my hidden talent?</div>
+          <p style="font-size:10px;color:#999;margin-bottom:8px;">3 questions — track your score!</p>
+          <div class="quiz-q">What's my go-to weekend activity?</div>
+          <div class="quiz-opt active">A. Hiking 🥾</div>
+          <div class="quiz-opt">B. Netflix 🍕</div>
+          <div class="quiz-opt">C. Brunch ☕</div>
+          <div class="quiz-q" style="margin-top:8px;">My hidden talent is…</div>
           <div class="quiz-opt">A. Beatboxing 🎤</div>
           <div class="quiz-opt active">B. Speed typing ⌨️</div>
-          <div class="quiz-opt">C. Memorising film quotes 🎬</div>
-          <p style="font-size:10px;color:#B84820;margin-top:8px;font-weight:500;">Score: 1/1 so far 🔥</p>
+          <div class="quiz-opt">C. Film quotes 🎬</div>
+          <div class="quiz-q" style="margin-top:8px;">If I won the lottery I'd first…</div>
+          <div class="quiz-opt">A. One-way flight ✈️</div>
+          <div class="quiz-opt active">B. House for mum 🏡</div>
+          <div class="quiz-opt">C. Invest it all 📈</div>
+          <p style="font-size:10px;color:#B84820;margin-top:8px;font-weight:500;">Score: 2/3 🔥</p>
         </div>` },
       { label: '🎉 More personality', text: "Give it more of my personality — make it feel uniquely mine",
         preview: `<div class="preview-site" style="background:#FFF8E8;">
-          <h2 style="margin-bottom:4px;color:#B84820;font-size:14px;">The Ultimate [Your Name] Quiz 🌟</h2>
-          <p style="font-size:10px;color:#999;margin-bottom:10px;">Only true fans will get 3/3</p>
+          <h2 style="margin-bottom:2px;color:#B84820;font-size:14px;">The Ultimate [Your Name] Quiz 🌟</h2>
+          <p style="font-size:10px;color:#999;margin-bottom:8px;">Only true fans will get 3/3</p>
           <div class="quiz-q">What would I order at a coffee shop?</div>
           <div class="quiz-opt">A. Oat flat white ☕</div>
           <div class="quiz-opt active">B. Iced matcha, always 🍵</div>
           <div class="quiz-opt">C. Just water, thanks 💧</div>
+          <div class="quiz-q" style="margin-top:8px;">My vibe on a Friday night is…</div>
+          <div class="quiz-opt active">A. Hosting dinner for friends 🍝</div>
+          <div class="quiz-opt">B. Sofa and a good book 📚</div>
+          <div class="quiz-opt">C. Out dancing until 2am 🕺</div>
+          <div class="quiz-q" style="margin-top:8px;">I'd describe myself as…</div>
+          <div class="quiz-opt">A. A planner 📋</div>
+          <div class="quiz-opt active">B. A spontaneous adventurer 🗺️</div>
+          <div class="quiz-opt">C. Somewhere in between 🤷</div>
         </div>` },
     ],
     pills3: [
@@ -590,10 +647,18 @@ const CONTENT = {
     preview1(name, desc) {
       return `<div class="preview-site">
         <h2 style="margin-bottom:10px;">How well do you know me? 🤔</h2>
-        <div class="quiz-q">1. What's my go-to weekend activity?</div>
+        <div class="quiz-q" style="margin-top:6px;">1. What's my go-to weekend activity?</div>
         <div class="quiz-opt active">A. Hiking in the hills 🥾</div>
         <div class="quiz-opt">B. Netflix and snacks 🍕</div>
         <div class="quiz-opt">C. Brunch with friends ☕</div>
+        <div class="quiz-q" style="margin-top:8px;">2. What would I order at a coffee shop?</div>
+        <div class="quiz-opt">A. Oat flat white ☕</div>
+        <div class="quiz-opt active">B. Iced matcha 🍵</div>
+        <div class="quiz-opt">C. Just water 💧</div>
+        <div class="quiz-q" style="margin-top:8px;">3. My hidden talent is…</div>
+        <div class="quiz-opt">A. Beatboxing 🎤</div>
+        <div class="quiz-opt">B. Speed typing ⌨️</div>
+        <div class="quiz-opt active">C. Memorising film quotes 🎬</div>
       </div>`;
     },
     finalPreview(name) {
@@ -641,16 +706,23 @@ function go(n) {
     const wi = document.getElementById('website-inputs');
     if (choiceKey === 'website') {
       wi.style.display = 'flex';
-      updatePrompt1(); // seed prompt from current input values
+      updatePrompt1();
     } else {
       wi.style.display = 'none';
       document.getElementById('prompt1').value = c.prompt1;
     }
+    // Reset quiz editor state
+    document.getElementById('preview1').style.display = '';
+    document.getElementById('quiz-editor').style.display = 'none';
+    document.getElementById('quiz-saved-callout').style.display = 'none';
   }
   if (n === 6 && c) {
     selectedPill2 = 0;
     renderPills('pills2', 'prompt2', c.pills2, 2);
-    document.getElementById('preview2').innerHTML = choiceKey === 'website' ? c.preview1(getCreatorName(), getCreatorDesc()) : c.preview1();
+    // Reset S6 quiz editor state
+    document.getElementById('preview2').style.display = '';
+    document.getElementById('quiz-editor2').style.display = 'none';
+    document.getElementById('preview2').innerHTML = choiceKey === 'website' ? c.preview1(getCreatorName(), getCreatorDesc()) : (choiceKey === 'quiz' ? quizPreviewFromSaved() : c.preview1());
   }
   if (n === 7 && c) {
     selectedPill3 = 0;
@@ -715,17 +787,153 @@ function updatePrompt1() {
     `Make me a simple website with my name (${name}) and this description: "${desc}"`;
 }
 
+// ── Quiz editor ────────────────────────────────────────────────────
+// Default questions (overwritten when user saves)
+const defaultQuizQuestions = [
+  { q: "What's my go-to weekend activity?", opts: ["Hiking in the hills 🥾", "Netflix and snacks 🍕", "Brunch with friends ☕"], correct: 0 },
+  { q: "What would I order at a coffee shop?", opts: ["Oat flat white ☕", "Iced matcha 🍵", "Just water 💧"], correct: 1 },
+  { q: "My hidden talent is…", opts: ["Beatboxing 🎤", "Speed typing ⌨️", "Memorising film quotes 🎬"], correct: 2 },
+];
+let savedQuizQuestions = null;
+
+function getQuizQuestions() {
+  return savedQuizQuestions || defaultQuizQuestions;
+}
+
+function renderQuizEditor() {
+  const qs = getQuizQuestions();
+  const container = document.getElementById('quiz-questions-editor');
+  container.innerHTML = '';
+  qs.forEach((q, qi) => {
+    const block = document.createElement('div');
+    block.className = 'quiz-editor-q';
+    block.innerHTML = `
+      <label>Question ${qi + 1}</label>
+      <input type="text" id="qe-q${qi}" value="${q.q}" placeholder="Type your question here…" />
+      <div class="opts-grid">
+        ${q.opts.map((o, oi) => `
+          <div class="opt-row">
+            <span class="opt-label">${['A','B','C'][oi]}.</span>
+            <input type="text" id="qe-q${qi}-o${oi}" value="${o}" placeholder="Option ${['A','B','C'][oi]}" />
+          </div>`).join('')}
+      </div>`;
+    container.appendChild(block);
+  });
+  document.getElementById('quiz-saved-callout').style.display = 'none';
+}
+
+// Extract 3 questions from a pill preview HTML string
+function extractQuestionsFromPill(pillPreview) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = pillPreview;
+  const qs = [];
+  const qEls = tmp.querySelectorAll('.quiz-q');
+  qEls.forEach((qEl, qi) => {
+    const opts = [];
+    let correct = 0;
+    // Get the next sibling opt elements
+    let sib = qEl.nextElementSibling;
+    let oi = 0;
+    while (sib && sib.classList.contains('quiz-opt')) {
+      if (sib.classList.contains('active')) correct = oi;
+      opts.push(sib.textContent.replace(/^[A-C]\.\s*/, '').trim());
+      sib = sib.nextElementSibling;
+      oi++;
+    }
+    qs.push({ q: qEl.textContent.trim(), opts, correct });
+  });
+  // Pad to 3 questions if pill only had 1
+  const defaults = [
+    { q: "What's my go-to weekend activity?", opts: ["Hiking in the hills 🥾", "Netflix and snacks 🍕", "Brunch with friends ☕"], correct: 0 },
+    { q: "What would I order at a coffee shop?", opts: ["Oat flat white ☕", "Iced matcha 🍵", "Just water 💧"], correct: 1 },
+    { q: "My hidden talent is…", opts: ["Beatboxing 🎤", "Speed typing ⌨️", "Memorising film quotes 🎬"], correct: 2 },
+  ];
+  while (qs.length < 3) qs.push(defaults[qs.length]);
+  return qs.slice(0, 3);
+}
+
+function renderQuizEditor2(questions) {
+  const container = document.getElementById('quiz-questions-editor2');
+  container.innerHTML = '';
+  const letters = ['A','B','C'];
+  questions.forEach((q, qi) => {
+    const block = document.createElement('div');
+    block.className = 'quiz-editor-q';
+    block.innerHTML = `
+      <label>Question ${qi + 1}</label>
+      <input type="text" id="qe2-q${qi}" value="${q.q.replace(/"/g, '&quot;')}" placeholder="Type your question…" />
+      <div class="opts-grid">
+        ${q.opts.map((o, oi) => `
+          <div class="opt-row">
+            <span class="opt-label">${letters[oi]}.</span>
+            <input type="text" id="qe2-q${qi}-o${oi}" value="${o.replace(/"/g, '&quot;')}" placeholder="Option ${letters[oi]}" />
+          </div>`).join('')}
+      </div>`;
+    container.appendChild(block);
+  });
+  document.getElementById('quiz-saved-callout2').style.display = 'none';
+}
+
+function saveQuiz2() {
+  const currentQs = savedQuizQuestions || defaultQuizQuestions;
+  savedQuizQuestions = currentQs.map((q, qi) => ({
+    q: document.getElementById(`qe2-q${qi}`).value.trim() || q.q,
+    opts: q.opts.map((o, oi) => document.getElementById(`qe2-q${qi}-o${oi}`).value.trim() || o),
+    correct: q.correct,
+  }));
+  document.getElementById('quiz-saved-callout2').style.display = 'block';
+  document.getElementById('next2').disabled = false;
+  document.getElementById('quiz-saved-callout2').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function saveQuiz() {
+  const qs = getQuizQuestions();
+  savedQuizQuestions = qs.map((q, qi) => ({
+    q: document.getElementById(`qe-q${qi}`).value.trim() || q.q,
+    opts: q.opts.map((o, oi) => document.getElementById(`qe-q${qi}-o${oi}`).value.trim() || o),
+    correct: q.correct,
+  }));
+  document.getElementById('quiz-saved-callout').style.display = 'block';
+  document.getElementById('next1').disabled = false;
+  // Scroll callout into view
+  document.getElementById('quiz-saved-callout').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function quizPreviewFromSaved() {
+  const qs = getQuizQuestions();
+  const letters = ['A','B','C'];
+  return `<div class="preview-site">
+    <h2 style="margin-bottom:10px;">How well do you know me? 🤔</h2>
+    ${qs.map((q, qi) => `
+      <div class="quiz-q" style="${qi>0?'margin-top:8px;':''}">${q.q}</div>
+      ${q.opts.map((o, oi) => `<div class="quiz-opt${oi===q.correct?' active':''}">${letters[oi]}. ${o}</div>`).join('')}
+    `).join('')}
+  </div>`;
+}
+
 // ── Send handlers ──────────────────────────────────────────────────
 function sendPrompt1() {
   const btn = document.getElementById('send1');
   btn.textContent = 'Sending…'; btn.disabled = true;
   setTimeout(() => {
     const c = CONTENT[choiceKey];
-    const name = choiceKey === 'website' ? getCreatorName() : null;
-    const desc = choiceKey === 'website' ? getCreatorDesc() : null;
-    document.getElementById('preview1').innerHTML = c.preview1(name, desc);
-    document.getElementById('callout1').style.display = 'block';
-    document.getElementById('next1').disabled = false;
+    if (choiceKey === 'quiz') {
+      // Show editable quiz editor instead of static preview
+      document.getElementById('preview1').style.display = 'none';
+      const editor = document.getElementById('quiz-editor');
+      editor.style.display = 'flex';
+      renderQuizEditor();
+      document.getElementById('callout1').style.display = 'block';
+      // next1 unlocked only after saving (saveQuiz does it)
+      // but allow skipping if they don't want to edit
+      document.getElementById('next1').disabled = false;
+    } else {
+      const name = choiceKey === 'website' ? getCreatorName() : null;
+      const desc = choiceKey === 'website' ? getCreatorDesc() : null;
+      document.getElementById('preview1').innerHTML = c.preview1(name, desc);
+      document.getElementById('callout1').style.display = 'block';
+      document.getElementById('next1').disabled = false;
+    }
     btn.innerHTML = '<i class="ti ti-check"></i> Sent';
   }, 1200);
 }
@@ -756,9 +964,21 @@ function sendPrompt2() {
   setTimeout(() => {
     const c = CONTENT[choiceKey];
     const pill = selectedPill2 || c.pills2[0];
-    document.getElementById('preview2').innerHTML = injectCreator(pill.preview);
-    document.getElementById('callout2').style.display = 'block';
-    document.getElementById('next2').disabled = false;
+    if (choiceKey === 'quiz') {
+      // Extract questions from the pill preview and show editable editor
+      const extracted = extractQuestionsFromPill(pill.preview);
+      // Merge with any previously saved questions as base
+      document.getElementById('preview2').style.display = 'none';
+      const editor2 = document.getElementById('quiz-editor2');
+      editor2.style.display = 'flex';
+      renderQuizEditor2(extracted);
+      document.getElementById('callout2').style.display = 'block';
+      document.getElementById('next2').disabled = false;
+    } else {
+      document.getElementById('preview2').innerHTML = injectCreator(pill.preview);
+      document.getElementById('callout2').style.display = 'block';
+      document.getElementById('next2').disabled = false;
+    }
     btn.innerHTML = '<i class="ti ti-check"></i> Sent';
   }, 1100);
 }
@@ -831,6 +1051,7 @@ function restart() {
   choiceKey = null;
   selectedPill2 = null;
   selectedPill3 = null;
+  savedQuizQuestions = null;
   document.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
   document.getElementById('choice-btn').disabled = true;
   ['next1','next2','next3'].forEach(id => document.getElementById(id).disabled = true);
