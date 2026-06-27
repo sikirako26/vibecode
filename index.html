@@ -83,10 +83,12 @@
   .finish-card-sub { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
   .finish-card.wide { grid-column: span 2; }
   /* Checklist preview styles */
-  .cl-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid #f0f0f0; font-size: 11px; color: #444; }
-  .cl-box { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid #ccc; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .cl-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid #f0f0f0; font-size: 11px; color: #444; cursor: pointer; user-select: none; }
+  .cl-item:hover .cl-box { border-color: var(--teal); }
+  .cl-box { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid #ccc; flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
   .cl-box.checked { background: var(--teal); border-color: var(--teal); }
   .cl-box.checked::after { content: '✓'; color: #fff; font-size: 8px; }
+  .cl-item.checked-item > span { text-decoration: line-through; color: #aaa; }
   /* Quiz preview styles */
   .quiz-q { font-size: 12px; font-weight: 600; color: #222; margin-bottom: 8px; }
   .quiz-opt { padding: 5px 10px; border: 0.5px solid #ddd; border-radius: 6px; font-size: 11px; color: #555; margin-bottom: 5px; cursor: pointer; }
@@ -192,7 +194,7 @@
         <div class="panel-label">Your message to the AI</div>
         <textarea class="prompt-box" id="prompt1" style="min-height:70px;"></textarea>
         <button class="send-btn" id="send1" onclick="sendPrompt1()"><i class="ti ti-send"></i> Send</button>
-        <div id="callout1" style="display:none;" class="callout">✨ You just wrote your first prompt. The AI understood it perfectly.</div>
+        <div id="callout1" style="display:none;" class="callout">✨ You just wrote your first prompt. The AI understood it well.</div>
       </div>
       <div class="panel">
         <div class="panel-label" id="preview1-label">Live preview</div>
@@ -255,6 +257,32 @@
         <div class="panel-label">Live preview</div>
         <!-- Static preview (website / checklist) -->
         <div class="preview-frame" id="preview2" style="flex:1;"></div>
+        <!-- Quote input (website only, shown after Add a quote pill) -->
+        <div id="quote-input-box" style="display:none; padding:14px 16px; border-top:0.5px solid var(--border); background:var(--bg-secondary); flex-direction:column; gap:10px;">
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">✨ The AI added a quote for you. Want to use your own instead?</div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="user-quote-input" class="text-input" placeholder="Type your own quote here…" style="flex:1; font-size:13px;" oninput="liveUpdateQuote()" />
+            <button onclick="saveQuote()" style="background:var(--teal); color:#fff; border:none; border-radius:var(--radius-md); padding:8px 14px; font-size:13px; cursor:pointer; font-family:inherit; white-space:nowrap;"><i class="ti ti-check"></i> Use mine</button>
+          </div>
+        </div>
+
+        <!-- Add tasks popup (checklist only) -->
+        <div id="task-input-box" style="display:none; padding:14px 16px; border-top:0.5px solid var(--border); background:var(--bg-secondary); flex-direction:column; gap:10px;">
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">➕ Add your own tasks to the checklist:</div>
+          <div id="task-list-inputs" style="display:flex; flex-direction:column; gap:6px;"></div>
+          <button onclick="addTaskInputRow()" style="background:none; border:0.5px dashed var(--border-md); border-radius:var(--radius-md); padding:6px 12px; font-size:12px; color:var(--text-muted); cursor:pointer; font-family:inherit; text-align:left;">+ Add another task</button>
+          <button onclick="saveTasks()" style="align-self:flex-end; background:var(--teal); color:#fff; border:none; border-radius:var(--radius-md); padding:8px 16px; font-size:13px; cursor:pointer; font-family:inherit;"><i class="ti ti-check"></i> Add to checklist</button>
+        </div>
+
+        <!-- Title input popup (checklist only) -->
+        <div id="title-input-box" style="display:none; padding:14px 16px; border-top:0.5px solid var(--border); background:var(--bg-secondary); flex-direction:column; gap:10px;">
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">📌 What would you like to call your checklist?</div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="user-title-input" class="text-input" placeholder="e.g. My Morning Routine" style="flex:1; font-size:13px;" oninput="liveUpdateTitle()" />
+            <button onclick="saveTitle()" style="background:var(--teal); color:#fff; border:none; border-radius:var(--radius-md); padding:8px 14px; font-size:13px; cursor:pointer; font-family:inherit; white-space:nowrap;"><i class="ti ti-check"></i> Apply</button>
+          </div>
+        </div>
+
         <!-- Editable quiz editor for step 2 (quiz only) -->
         <div id="quiz-editor2" style="display:none; flex:1; overflow:auto; flex-direction:column; gap:10px;">
           <p style="font-size:12px; color:var(--text-muted); line-height:1.5;">✏️ Edit your questions to match this new style, then save.</p>
@@ -395,12 +423,12 @@ const CONTENT = {
       { label: '🎨 Blue background', text: 'Make the background a soft blue',
         preview: `<div class="preview-site" style="background:#E6F1FB;">
           <h2>Your Name</h2><p>A short description about who you are.</p>
-          <div><span class="tag">Creative</span><span class="tag">Curious</span></div>
+          <div>${renderTagsHtml()}</div>
         </div>` },
-      { label: '💬 Add a quote', text: 'Add a favourite quote of mine',
+      { label: '💬 Add a quote', text: '',
         preview: `<div class="preview-site">
           <h2>Your Name</h2><p>A short description about who you are.</p>
-          <div><span class="tag">Creative</span><span class="tag">Curious</span></div>
+          <div>${renderTagsHtml()}</div>
           <p style="font-size:10px;color:#999;margin-top:10px;font-style:italic;">"The best time to start was yesterday. The next best time is now."</p>
         </div>` },
       { label: '✨ More fun vibe', text: 'Make it feel more fun and friendly',
@@ -413,28 +441,28 @@ const CONTENT = {
         preview: `<div class="preview-site">
           <h2 style="font-size:18px;">Your Name</h2>
           <p style="font-size:13px;line-height:1.7;">A short description about who you are — nice and easy to read.</p>
-          <div><span class="tag">Creative</span><span class="tag">Curious</span></div>
+          <div>${renderTagsHtml()}</div>
         </div>` },
     ],
     pills3: [
-      { label: '📐 More space', text: 'The layout feels too cramped, give it more breathing room',
+      { label: '📐 More space', text: '',
         preview: `<div class="preview-site" style="padding:22px;">
           <h2 style="margin-bottom:12px;">Your Name</h2>
           <p style="margin-bottom:14px;">A creative soul with big ideas and a love of learning.</p>
-          <div style="margin-bottom:14px;"><span class="tag">Creative</span><span class="tag">Curious</span><span class="tag">Builder</span></div>
+          <div style="margin-bottom:14px;">${renderTagsHtml()}</div>
         </div>` },
-      { label: '🌈 Warmer colours', text: 'The colours feel a bit dull, make them warmer',
+      { label: '🌈 Warmer colours', text: '',
         preview: `<div class="preview-site" style="background:#FFF8F2;">
           <h2 style="color:#C4571A;">Your Name</h2>
           <p style="color:#7A4030;">A creative soul with big ideas and warmth to spare.</p>
-          <div><span class="tag" style="background:#FFE8D6;color:#C4571A;">Creative</span><span class="tag" style="background:#FFE8D6;color:#C4571A;">Warm</span><span class="tag" style="background:#FFE8D6;color:#C4571A;">Builder</span></div>
+          <div>${renderTagsHtml('style="background:#FFE8D6;color:#C4571A;"')}</div>
         </div>` },
-      { label: '💼 More polished', text: 'Make it look more professional and clean',
+      { label: '💼 More polished', text: '',
         preview: `<div class="preview-site" style="background:#F8F9FB;padding:20px;">
           <h2 style="font-size:16px;letter-spacing:-0.02em;color:#111;">Your Name</h2>
           <p style="font-size:11px;color:#888;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em;">Product Designer · London</p>
           <p style="color:#444;font-size:11px;line-height:1.7;">A short professional description about who you are and what you do.</p>
-          <div style="margin-top:10px;"><span class="tag" style="background:#EEF0F5;color:#444;">Strategy</span><span class="tag" style="background:#EEF0F5;color:#444;">Design</span></div>
+          <div style="margin-top:10px;">${renderTagsHtml('style="background:#EEF0F5;color:#444;"')}</div>
         </div>` },
     ],
     preview1(name, desc) {
@@ -443,7 +471,7 @@ const CONTENT = {
       return `<div class="preview-site">
         <h2>${n}</h2>
         <p>${d}</p>
-        <div><span class="tag">Creative</span><span class="tag">Curious</span></div>
+        <div>${renderTagsHtml()}</div>
       </div>`;
     },
     finalPreview(appName) {
@@ -452,7 +480,7 @@ const CONTENT = {
       return `<div class="preview-site" style="border-radius:8px;">
         <h2 style="font-size:14px;">${appName || crName}</h2>
         <p style="color:#555;font-size:11px;">${crDesc}</p>
-        <div><span class="tag">Creative</span><span class="tag">Curious</span><span class="tag">Builder</span></div>
+        <div>${renderTagsHtml()}</div>
       </div>`;
     },
     namePlaceholder: "e.g. Alex's Corner",
@@ -461,7 +489,7 @@ const CONTENT = {
   checklist: {
     prompt1: 'Build me a simple daily checklist app I can use every morning to stay on track.',
     pills2: [
-      { label: '➕ Add more tasks', text: 'Add some typical morning tasks like Drink water, Exercise, Read',
+      { label: '➕ Add more tasks', text: '',
         preview: `<div class="preview-site">
           <h2 style="margin-bottom:10px;">My Checklist</h2>
           <div class="cl-item"><div class="cl-box checked"></div>Morning walk</div>
@@ -486,7 +514,7 @@ const CONTENT = {
           <div class="cl-item" style="padding:8px 0;gap:12px;"><div class="cl-box" style="width:20px;height:20px;border-radius:5px;"></div><span style="font-size:12px;">Read for 10 mins</span></div>
           <div class="cl-item" style="padding:8px 0;gap:12px;"><div class="cl-box" style="width:20px;height:20px;border-radius:5px;"></div><span style="font-size:12px;">Gratitude note</span></div>
         </div>` },
-      { label: '📌 Add a title', text: "Add a title at the top that says My Daily Wins",
+      { label: '📌 Add a title', text: "",
         preview: `<div class="preview-site">
           <h2 style="margin-bottom:2px;font-size:17px;">My Daily Wins</h2>
           <p style="font-size:10px;color:#999;margin-bottom:10px;">Friday, your daily checklist</p>
@@ -496,23 +524,23 @@ const CONTENT = {
         </div>` },
     ],
     pills3: [
-      { label: '🌈 More colour', text: "It looks a bit plain — add some colour to make it feel alive",
-        preview: `<div class="preview-site" style="background:#F0FBF6;">
-          <h2 style="margin-bottom:4px;color:#0F6E56;font-size:16px;">My Daily Wins ✨</h2>
-          <p style="font-size:10px;color:#1D9E75;margin-bottom:12px;font-weight:500;">2 of 4 complete</p>
+      { label: '🌈 More colour', text: '',
+        preview: `<div class="preview-site" style="background:#FFF3E0;">
+          <h2 style="margin-bottom:4px;color:#E65100;font-size:16px;">My Daily Wins ✨</h2>
+          <p style="font-size:10px;color:#FB8C00;margin-bottom:12px;font-weight:500;">2 of 4 complete</p>
           <div class="cl-item" style="padding:7px 0;"><div class="cl-box checked"></div>Morning walk</div>
           <div class="cl-item" style="padding:7px 0;"><div class="cl-box checked"></div>Drink water</div>
           <div class="cl-item" style="padding:7px 0;"><div class="cl-box"></div>Read for 10 mins</div>
           <div class="cl-item" style="padding:7px 0;"><div class="cl-box"></div>Gratitude note</div>
         </div>` },
-      { label: '📐 More spacing', text: "The items feel too close together, spread them out",
+      { label: '📐 More spacing', text: '',
         preview: `<div class="preview-site" style="padding:18px;">
           <h2 style="margin-bottom:14px;">My Daily Wins</h2>
           <div class="cl-item" style="padding:10px 0;border-bottom:0.5px solid #f0f0f0;"><div class="cl-box checked"></div>Morning walk</div>
           <div class="cl-item" style="padding:10px 0;border-bottom:0.5px solid #f0f0f0;"><div class="cl-box"></div>Read for 10 mins</div>
           <div class="cl-item" style="padding:10px 0;"><div class="cl-box"></div>Gratitude note</div>
         </div>` },
-      { label: '🏆 Add a counter', text: "Show how many tasks I've completed at the top",
+      { label: '🏆 Add a counter', text: '',
         preview: `<div class="preview-site" style="background:#F0FBF6;padding:18px;">
           <h2 style="margin-bottom:4px;color:#0F6E56;font-size:16px;">My Daily Wins ✨</h2>
           <p style="font-size:10px;color:#1D9E75;margin-bottom:12px;font-weight:500;">3 of 5 complete 🎉</p>
@@ -547,7 +575,7 @@ const CONTENT = {
   quiz: {
     prompt1: 'Make me a fun quiz for my friends — 3 questions about me that they have to guess.',
     pills2: [
-      { label: '🎨 Brighter colours', text: 'Make it more colourful and exciting',
+      { label: '🎨 Brighter colours', text: '',
         preview: `<div class="preview-site" style="background:#FFF8E8;">
           <h2 style="margin-bottom:4px;color:#B84820;">How well do you know me? 🎉</h2>
           <p style="font-size:10px;color:#D85A30;margin-bottom:8px;font-weight:500;">Question 1 of 3</p>
@@ -564,7 +592,7 @@ const CONTENT = {
           <div class="quiz-opt">B. Speed typing ⌨️</div>
           <div class="quiz-opt active">C. Film quotes 🎬</div>
         </div>` },
-      { label: '😂 Funnier questions', text: 'Make the questions funnier and more unexpected',
+      { label: '😂 Funnier questions', text: '',
         preview: `<div class="preview-site">
           <h2 style="margin-bottom:10px;">How well do you know me? 🤔</h2>
           <div class="quiz-q">My most controversial opinion is…</div>
@@ -580,7 +608,7 @@ const CONTENT = {
           <div class="quiz-opt">B. Quality time ⏱️</div>
           <div class="quiz-opt">C. Snacks 🍕</div>
         </div>` },
-      { label: '🏆 Add a score', text: 'Show a score at the end based on how many they got right',
+      { label: '🏆 Add a score', text: '',
         preview: `<div class="preview-site" style="background:#FFFBF0;">
           <h2 style="margin-bottom:4px;">How well do you know me?</h2>
           <p style="font-size:10px;color:#999;margin-bottom:8px;">3 questions — track your score!</p>
@@ -598,7 +626,7 @@ const CONTENT = {
           <div class="quiz-opt">C. Invest it all 📈</div>
           <p style="font-size:10px;color:#B84820;margin-top:8px;font-weight:500;">Score: 2/3 🔥</p>
         </div>` },
-      { label: '🎉 More personality', text: "Give it more of my personality — make it feel uniquely mine",
+      { label: '🎉 More personality', text: '',
         preview: `<div class="preview-site" style="background:#FFF8E8;">
           <h2 style="margin-bottom:2px;color:#B84820;font-size:14px;">The Ultimate [Your Name] Quiz 🌟</h2>
           <p style="font-size:10px;color:#999;margin-bottom:8px;">Only true fans will get 3/3</p>
@@ -617,7 +645,7 @@ const CONTENT = {
         </div>` },
     ],
     pills3: [
-      { label: '🖋 Bigger text', text: 'The text is too small on mobile, make it bigger',
+      { label: '🖋 Bigger text', text: '',
         preview: `<div class="preview-site" style="background:#FFF8E8;padding:18px;">
           <h2 style="margin-bottom:4px;color:#B84820;font-size:16px;">How well do you know me? 🎉</h2>
           <p style="font-size:11px;color:#D85A30;margin-bottom:12px;font-weight:500;">Question 2 of 3</p>
@@ -626,7 +654,7 @@ const CONTENT = {
           <div class="quiz-opt active" style="font-size:13px;padding:8px 12px;">B. Buy my mum a house 🏡</div>
           <div class="quiz-opt" style="font-size:13px;padding:8px 12px;">C. Invest every penny 📈</div>
         </div>` },
-      { label: '⚡ Snappier options', text: 'The answer options feel too long, keep them short and punchy',
+      { label: '⚡ Snappier options', text: '',
         preview: `<div class="preview-site" style="background:#FFF8E8;padding:18px;">
           <h2 style="margin-bottom:4px;color:#B84820;font-size:15px;">How well do you know me? 🎉</h2>
           <p style="font-size:10px;color:#D85A30;margin-bottom:10px;">Question 2 of 3</p>
@@ -722,13 +750,24 @@ function go(n) {
     // Reset S6 quiz editor state
     document.getElementById('preview2').style.display = '';
     document.getElementById('quiz-editor2').style.display = 'none';
+    document.getElementById('quote-input-box').style.display = 'none';
+    document.getElementById('user-quote-input').value = '';
+    document.getElementById('task-input-box').style.display = 'none';
+    if (document.getElementById('title-input-box')) document.getElementById('title-input-box').style.display = 'none';
+    if (document.getElementById('user-title-input')) document.getElementById('user-title-input').value = '';
     document.getElementById('preview2').innerHTML = choiceKey === 'website' ? c.preview1(getCreatorName(), getCreatorDesc()) : (choiceKey === 'quiz' ? quizPreviewFromSaved() : c.preview1());
   }
   if (n === 7 && c) {
-    selectedPill3 = 0;
+    selectedPill3 = null;
     renderPills('pills3', 'prompt3', c.pills3, 3);
-    const prev2pill = selectedPill2 || c.pills2[0];
-    document.getElementById('preview3').innerHTML = injectCreator(prev2pill.preview);
+    // Carry over whatever the user built in preview2 — don't reset it
+    const preview2 = document.getElementById('preview2');
+    const preview3 = document.getElementById('preview3');
+    if (preview2 && preview2.innerHTML.trim()) {
+      preview3.innerHTML = preview2.innerHTML;
+    } else {
+      seedPreviewIfEmpty('preview3');
+    }
   }
   if (n === 8 && c) {
     document.getElementById('app-name').placeholder = c.namePlaceholder;
@@ -754,16 +793,106 @@ function renderPills(containerId, targetId, pills, stateVar) {
       document.getElementById(targetId).value = p.text;
       if (stateVar === 2) {
         selectedPill2 = p;
-        // re-enable send button in case it was already used
         const sb = document.getElementById('send2');
         sb.disabled = false;
         sb.innerHTML = '<i class="ti ti-send"></i> Send';
+        // Handle pill clicks immediately — no Send needed for visual pills
+        document.getElementById('task-input-box').style.display = 'none';
+    if (document.getElementById('title-input-box')) document.getElementById('title-input-box').style.display = 'none';
+    if (document.getElementById('user-title-input')) document.getElementById('user-title-input').value = '';
+        document.getElementById('quote-input-box').style.display = 'none';
+        if (document.getElementById('title-input-box')) document.getElementById('title-input-box').style.display = 'none';
+
+        if (choiceKey === 'checklist' && p.label && p.label.includes('more tasks')) {
+          // Show task popup immediately
+          seedPreviewIfEmpty('preview2');
+          showTaskInput('preview2');
+        } else if (choiceKey === 'checklist' && p.label && p.label.includes('title')) {
+          // Show title popup immediately
+          seedPreviewIfEmpty('preview2');
+          showTitleInput('preview2');
+        } else if (choiceKey === 'website' && p.label && p.label.includes('quote')) {
+          // Show quote + "Use mine" immediately
+          seedPreviewIfEmpty('preview2');
+          document.getElementById('preview2').innerHTML = injectCreator(p.preview);
+          showQuoteInput('preview2');
+        } else if (choiceKey === 'quiz' && (p.label.includes('Funnier') || p.label.includes('personality'))) {
+          // Quiz editable pills — extract questions and show editor immediately
+          seedPreviewIfEmpty('preview2');
+          const extracted = extractQuestionsFromPill(p.preview);
+          document.getElementById('preview2').style.display = 'none';
+          document.getElementById('quiz-editor2').style.display = 'flex';
+          renderQuizEditor2(extracted);
+          document.getElementById('next2').disabled = false;
+          document.getElementById('callout2').style.display = 'block';
+          const sb2 = document.getElementById('send2');
+          sb2.innerHTML = '<i class="ti ti-check"></i> Applied';
+        } else if (choiceKey === 'quiz' && p.label.includes('score')) {
+          // Add a score — show quiz preview with score line
+          // Make sure the frame is visible and editor hidden
+          document.getElementById('quiz-editor2').style.display = 'none';
+          const frame2 = document.getElementById('preview2');
+          frame2.style.display = '';
+          // Build quiz preview from saved questions + score
+          const letters = ['A','B','C'];
+          const qs = getQuizQuestions();
+          let qHtml = qs.map((q, qi) => `
+            <div class="quiz-q" style="${qi>0?'margin-top:8px;':''}">${q.q}</div>
+            ${q.opts.map((o, oi) => `<div class="quiz-opt${oi===q.correct?' active':''}">${letters[oi]}. ${o}</div>`).join('')}
+          `).join('');
+          frame2.innerHTML = `<div class="preview-site" style="background:#FFF8E8;">
+            <h2 style="margin-bottom:4px;color:#B84820;">How well do you know me? 🎉</h2>
+            <p style="font-size:10px;color:#D85A30;margin-bottom:8px;font-weight:500;">Answer all 3 — get a score at the end!</p>
+            ${qHtml}
+            <p class="score-line" style="font-size:11px;color:#B84820;margin-top:10px;font-weight:600;text-align:center;">Score: 0 / 3 🎯</p>
+          </div>`;
+          document.getElementById('next2').disabled = false;
+          document.getElementById('callout2').style.display = 'block';
+          const sb2 = document.getElementById('send2');
+          sb2.innerHTML = '<i class="ti ti-check"></i> Applied';
+        } else if (choiceKey === 'quiz') {
+          // Brighter colours — apply style on top of quiz preview
+          seedPreviewIfEmpty('preview2');
+          const frame2 = document.getElementById('preview2');
+          const site2 = frame2.querySelector('.preview-site');
+          if (site2) {
+            site2.style.background = '#FFF8E8';
+            const h2 = site2.querySelector('h2');
+            if (h2) h2.style.color = '#B84820';
+          }
+          document.getElementById('next2').disabled = false;
+          document.getElementById('callout2').style.display = 'block';
+          const sb2 = document.getElementById('send2');
+          sb2.innerHTML = '<i class="ti ti-check"></i> Applied';
+        } else {
+          // Website/checklist visual pill — apply styles on top (preserve user content)
+          seedPreviewIfEmpty('preview2');
+          if (choiceKey === 'checklist' && p.label && p.label.includes('counter')) {
+            addLiveCounter('preview2');
+          } else {
+            applyPillStyle(p, 'preview2');
+          }
+          document.getElementById('next2').disabled = false;
+          document.getElementById('callout2').style.display = 'block';
+          const sb = document.getElementById('send2');
+          sb.innerHTML = '<i class="ti ti-check"></i> Applied';
+        }
       }
       if (stateVar === 3) {
         selectedPill3 = p;
         const sb = document.getElementById('send3');
         sb.disabled = false;
         sb.innerHTML = '<i class="ti ti-send"></i> Send';
+        // Apply styles on top of existing preview (preserve user content)
+        seedPreviewIfEmpty('preview3');
+        if (choiceKey === 'checklist' && p.label && p.label.includes('counter')) {
+          addLiveCounter('preview3');
+        } else {
+          applyPillStyle(p, 'preview3');
+        }
+        document.getElementById('next3').disabled = false;
+        document.getElementById('callout3').style.display = 'block';
+        sb.innerHTML = '<i class="ti ti-check"></i> Applied';
       }
     };
     row.appendChild(btn);
@@ -778,6 +907,52 @@ function getCreatorName() {
 function getCreatorDesc() {
   const v = document.getElementById('creator-desc').value.trim();
   return v || 'A short description about who you are.';
+}
+function getCreatorTags() {
+  const desc = getCreatorDesc().toLowerCase();
+  // Keywords to scan for → tag label
+  const tagMap = [
+    // Roles
+    ['designer', 'Designer'], ['developer', 'Developer'], ['engineer', 'Engineer'],
+    ['product manager', 'PM'], ['manager', 'Manager'], ['founder', 'Founder'],
+    ['teacher', 'Teacher'], ['student', 'Student'], ['writer', 'Writer'],
+    ['photographer', 'Photographer'], ['artist', 'Artist'], ['musician', 'Musician'],
+    ['chef', 'Chef'], ['cook', 'Cook'], ['doctor', 'Doctor'], ['nurse', 'Nurse'],
+    ['lawyer', 'Lawyer'], ['consultant', 'Consultant'], ['freelance', 'Freelancer'],
+    ['marketer', 'Marketer'], ['researcher', 'Researcher'], ['scientist', 'Scientist'],
+    ['architect', 'Architect'], ['coach', 'Coach'], ['therapist', 'Therapist'],
+    // Interests
+    ['dog', 'Dog lover'], ['cat', 'Cat person'], ['travel', 'Traveller'],
+    ['coffee', 'Coffee addict'], ['music', 'Music lover'], ['reading', 'Reader'],
+    ['gaming', 'Gamer'], ['yoga', 'Yogi'], ['fitness', 'Fitness'], ['running', 'Runner'],
+    ['cooking', 'Cook'], ['baking', 'Baker'], ['film', 'Film buff'], ['movie', 'Film buff'],
+    ['plant', 'Plant parent'], ['football', 'Football fan'], ['sport', 'Sports fan'],
+    ['dance', 'Dancer'], ['art', 'Art lover'], ['tech', 'Tech nerd'],
+    ['garden', 'Gardener'], ['food', 'Foodie'], ['nature', 'Nature lover'],
+    // Traits
+    ['creative', 'Creative'], ['curious', 'Curious'], ['ambitious', 'Ambitious'],
+    ['adventur', 'Adventurer'], ['entrepreneur', 'Entrepreneur'], ['introvert', 'Introvert'],
+    ['extrovert', 'Extrovert'], ['optimist', 'Optimist'], ['minimalist', 'Minimalist'],
+  ];
+  const found = [];
+  for (const [keyword, label] of tagMap) {
+    if (desc.includes(keyword) && !found.includes(label)) {
+      found.push(label);
+      if (found.length >= 4) break;
+    }
+  }
+  // Fallback if nothing matched
+  if (found.length === 0) {
+    const name = getCreatorName();
+    if (name && name !== 'Your Name') found.push(name.split(' ')[0]);
+    found.push('Builder');
+  }
+  return found;
+}
+function renderTagsHtml(styleOverride) {
+  const tags = getCreatorTags();
+  const s = styleOverride || '';
+  return tags.map(t => `<span class="tag" ${s}>${t}</span>`).join('');
 }
 function updatePrompt1() {
   if (choiceKey !== 'website') return;
@@ -915,27 +1090,90 @@ function quizPreviewFromSaved() {
 function sendPrompt1() {
   const btn = document.getElementById('send1');
   btn.textContent = 'Sending…'; btn.disabled = true;
+  const cmd = document.getElementById('prompt1').value.trim();
   setTimeout(() => {
     const c = CONTENT[choiceKey];
     if (choiceKey === 'quiz') {
-      // Show editable quiz editor instead of static preview
+      // Always show editable quiz editor
       document.getElementById('preview1').style.display = 'none';
       const editor = document.getElementById('quiz-editor');
       editor.style.display = 'flex';
       renderQuizEditor();
       document.getElementById('callout1').style.display = 'block';
-      // next1 unlocked only after saving (saveQuiz does it)
-      // but allow skipping if they don't want to edit
       document.getElementById('next1').disabled = false;
     } else {
+      // Seed the default preview first
       const name = choiceKey === 'website' ? getCreatorName() : null;
       const desc = choiceKey === 'website' ? getCreatorDesc() : null;
       document.getElementById('preview1').innerHTML = c.preview1(name, desc);
+      // Then apply any custom command on top
+      const isCustom = choiceKey === 'website'
+        ? !cmd.toLowerCase().startsWith('make me a simple website')
+        : true;
+      if (isCustom && cmd) applyCustomCommand(cmd, 'preview1');
       document.getElementById('callout1').style.display = 'block';
       document.getElementById('next1').disabled = false;
     }
     btn.innerHTML = '<i class="ti ti-check"></i> Sent';
   }, 1200);
+}
+
+const defaultQuotes = [
+  "The best time to start was yesterday. The next best time is now.",
+  "Do what you love, and the rest will follow.",
+  "Be the energy you want to attract.",
+  "Small steps every day lead to big changes.",
+  "Create the life you can't stop thinking about.",
+  "Clarity comes from action, not thought.",
+  "Make it simple, but significant.",
+];
+
+function showQuoteInput(previewId) {
+  const box = document.getElementById('quote-input-box');
+  box.style.display = 'flex';
+  box.dataset.target = previewId;
+  // Seed preview with a random AI-generated quote
+  const frame = document.getElementById(previewId);
+  seedPreviewIfEmpty(previewId);
+  const site = frame.querySelector('.preview-site');
+  if (site) {
+    let quoteLine = site.querySelector('.quote-line');
+    if (!quoteLine) {
+      quoteLine = document.createElement('p');
+      quoteLine.className = 'quote-line';
+      quoteLine.style.cssText = 'font-size:10px;color:#999;margin-top:10px;font-style:italic;';
+      site.appendChild(quoteLine);
+    }
+    const randomQuote = defaultQuotes[Math.floor(Math.random() * defaultQuotes.length)];
+    quoteLine.textContent = `"${randomQuote}"`;
+  }
+  document.getElementById('user-quote-input').value = '';
+  document.getElementById('user-quote-input').focus();
+}
+
+function liveUpdateQuote() {
+  const val = document.getElementById('user-quote-input').value.trim();
+  if (!val) return; // don't touch the AI quote until user actually types something
+  const box = document.getElementById('quote-input-box');
+  const previewId = box.dataset.target || 'preview2';
+  const frame = document.getElementById(previewId);
+  const site = frame.querySelector('.preview-site');
+  if (!site) return;
+  // Remove ALL existing quote lines first, then add the user's
+  site.querySelectorAll('.quote-line').forEach(el => el.remove());
+  const quoteLine = document.createElement('p');
+  quoteLine.className = 'quote-line';
+  quoteLine.style.cssText = 'font-size:10px;color:#999;margin-top:10px;font-style:italic;';
+  quoteLine.textContent = `"${val}"`;
+  site.appendChild(quoteLine);
+}
+
+function saveQuote() {
+  const val = document.getElementById('user-quote-input').value.trim();
+  if (!val) return; // nothing typed — keep AI quote as-is
+  liveUpdateQuote();
+  const box = document.getElementById('quote-input-box');
+  box.style.display = 'none';
 }
 
 function injectCreator(previewHtml) {
@@ -956,42 +1194,425 @@ function injectCreator(previewHtml) {
   return out;
 }
 
+// ── Custom command interpreter ─────────────────────────────────────
+function addLiveCounter(previewId) {
+  const frame = document.getElementById(previewId);
+  const site = frame.querySelector('.preview-site');
+  if (!site) return;
+  // Count actual tasks in the preview
+  const allItems = site.querySelectorAll('.cl-item');
+  const checkedItems = site.querySelectorAll('.cl-box.checked');
+  const total = allItems.length;
+  const done = checkedItems.length;
+  // Remove any existing counter line
+  const existing = site.querySelector('.counter-line');
+  if (existing) existing.remove();
+  // Add counter after h2
+  const counter = document.createElement('p');
+  counter.className = 'counter-line';
+  counter.style.cssText = 'font-size:10px;color:#1D9E75;margin-bottom:10px;font-weight:500;';
+  counter.textContent = `${done} of ${total} complete 🎉`;
+  const h2 = site.querySelector('h2');
+  if (h2) h2.after(counter);
+  else site.prepend(counter);
+  // Also apply green tint
+  site.style.background = '#FFF3E0';
+  if (h2) { h2.style.color = '#E65100'; h2.style.fontSize = '16px'; }
+}
+
+function applyPillStyle(pill, previewId) {
+  const frame = document.getElementById(previewId);
+  const site = frame.querySelector('.preview-site');
+  if (!site) return;
+
+  // Parse the pill preview to extract styles
+  const tmp = document.createElement('div');
+  tmp.innerHTML = pill.preview;
+  const tmpSite = tmp.querySelector('.preview-site');
+  if (!tmpSite) return;
+
+  // Apply background from pill
+  if (tmpSite.style.background) site.style.background = tmpSite.style.background;
+  if (tmpSite.style.padding) site.style.padding = tmpSite.style.padding;
+
+  // Apply h2 styles
+  const tmpH2 = tmpSite.querySelector('h2');
+  const siteH2 = site.querySelector('h2');
+  if (tmpH2 && siteH2) {
+    if (tmpH2.style.color) siteH2.style.color = tmpH2.style.color;
+    if (tmpH2.style.fontSize) siteH2.style.fontSize = tmpH2.style.fontSize;
+    if (tmpH2.style.marginBottom) siteH2.style.marginBottom = tmpH2.style.marginBottom;
+    if (tmpH2.style.letterSpacing) siteH2.style.letterSpacing = tmpH2.style.letterSpacing;
+  }
+
+  // Apply p styles
+  const tmpPs = tmpSite.querySelectorAll('p');
+  const sitePs = site.querySelectorAll('p:not(.quote-line)');
+  tmpPs.forEach((tmpP, i) => {
+    if (sitePs[i]) {
+      if (tmpP.style.color) sitePs[i].style.color = tmpP.style.color;
+      if (tmpP.style.fontSize) sitePs[i].style.fontSize = tmpP.style.fontSize;
+      if (tmpP.style.marginBottom) sitePs[i].style.marginBottom = tmpP.style.marginBottom;
+    }
+  });
+
+  // For checklist: apply cl-item styles
+  const tmpItems = tmpSite.querySelectorAll('.cl-item');
+  const siteItems = site.querySelectorAll('.cl-item');
+  if (tmpItems.length > 0 && siteItems.length > 0) {
+    tmpItems.forEach((tmpItem, i) => {
+      if (siteItems[i] && tmpItem.style.padding) siteItems[i].style.padding = tmpItem.style.padding;
+    });
+    // Apply cl-box styles
+    const tmpBox = tmpSite.querySelector('.cl-box');
+    const siteBoxes = site.querySelectorAll('.cl-box');
+    if (tmpBox) {
+      siteBoxes.forEach(box => {
+        if (tmpBox.style.width) box.style.width = tmpBox.style.width;
+        if (tmpBox.style.height) box.style.height = tmpBox.style.height;
+        if (tmpBox.style.borderRadius) box.style.borderRadius = tmpBox.style.borderRadius;
+      });
+    }
+  }
+
+  // For checklist "Friendlier look" — update title text if pill has different h2 text
+  if (choiceKey === 'checklist' && tmpH2 && siteH2) {
+    const tmpTitle = tmpH2.textContent.trim();
+    const siteTitle = siteH2.textContent.trim();
+    // Only update if site still has the plain default title
+    if (siteTitle === 'My Checklist' && tmpTitle !== 'My Checklist') {
+      siteH2.textContent = tmpTitle;
+    }
+  }
+
+  // Add counter line if pill includes one and site doesn't have one yet
+  const tmpCounter = tmpSite.querySelector('p');
+  if (tmpCounter && tmpCounter.style.fontWeight === '500' && !site.querySelector('.counter-line')) {
+    const counter = document.createElement('p');
+    counter.className = 'counter-line';
+    counter.style.cssText = tmpCounter.style.cssText;
+    counter.textContent = tmpCounter.textContent;
+    const siteH2El = site.querySelector('h2');
+    if (siteH2El) siteH2El.after(counter);
+  }
+}
+
+function seedPreviewIfEmpty(previewId) {
+  const frame = document.getElementById(previewId);
+  if (frame.querySelector('.preview-site')) return; // already has content
+  const c = CONTENT[choiceKey];
+  if (!c) return;
+  if (choiceKey === 'website') {
+    const name = getCreatorName();
+    const desc = getCreatorDesc();
+    frame.innerHTML = `<div class="preview-site"><h2>${name}</h2><p>${desc}</p><div>${renderTagsHtml()}</div></div>`;
+  } else if (choiceKey === 'checklist') {
+    frame.innerHTML = `<div class="preview-site"><h2 style="margin-bottom:10px;">My Checklist</h2>
+      <div class="cl-item"><div class="cl-box checked"></div>Morning walk</div>
+      <div class="cl-item"><div class="cl-box"></div>Read for 10 mins</div>
+      <div class="cl-item"><div class="cl-box"></div>Gratitude note</div>
+      <div class="cl-item"><div class="cl-box"></div>Check emails</div></div>`;
+  } else if (choiceKey === 'quiz') {
+    frame.innerHTML = quizPreviewFromSaved();
+  }
+}
+
+function applyCustomCommand(cmd, previewId) {
+  // Always seed first so we always have a .preview-site to work on
+  seedPreviewIfEmpty(previewId);
+  const txt = cmd.toLowerCase();
+  const frame = document.getElementById(previewId);
+  const site = frame.querySelector('.preview-site');
+  if (!site) return false;
+
+  // Colour commands — separate font colour vs background colour
+  const colourValues = {
+    'neon pink': '#FF69B4', 'hot pink': '#FF69B4', pink: '#FF69B4',
+    red: '#E53935', 'neon red': '#FF1744', coral: '#FF7043',
+    orange: '#FB8C00', 'neon orange': '#FF6D00', amber: '#FFB300',
+    yellow: '#FDD835', 'neon yellow': '#FFE600', gold: '#FFC107',
+    green: '#43A047', 'neon green': '#00E676', lime: '#C6FF00', teal: '#00897B',
+    blue: '#1E88E5', navy: '#1A237E', 'light blue': '#29B6F6', cyan: '#00ACC1',
+    purple: '#8E24AA', lavender: '#9575CD', indigo: '#3949AB', violet: '#7B1FA2',
+    white: '#FFFFFF', black: '#212121', grey: '#757575', gray: '#757575',
+    charcoal: '#37474F', silver: '#BDBDBD', brown: '#6D4C41',
+    cream: '#FFF9C4', beige: '#F5F5DC', mint: '#B2DFDB', turquoise: '#26C6DA',
+  };
+
+  // Detect if instruction is about font/text colour
+  const isFontColour = txt.includes('font') || txt.includes('text color') || txt.includes('text colour')
+    || txt.includes('font color') || txt.includes('font colour') || txt.includes('heading')
+    || txt.includes('title color') || txt.includes('title colour') || txt.includes('letter');
+
+  // Detect if instruction is about background
+  const isBgColour = txt.includes('background') || txt.includes('bg ') || txt.includes(' bg')
+    || txt.includes('backdrop') || txt.includes('fill');
+
+  for (const [word, colour] of Object.entries(colourValues)) {
+    if (txt.includes(word)) {
+      if (isFontColour && !isBgColour) {
+        // Change text/font colour only
+        site.querySelectorAll('h2').forEach(el => el.style.color = colour);
+        if (txt.includes('all') || txt.includes('everything') || txt.includes('text')) {
+          site.querySelectorAll('p,.quiz-q,.cl-item').forEach(el => el.style.color = colour);
+        }
+      } else if (isBgColour && !isFontColour) {
+        // Change background only
+        site.style.background = colour === '#212121' ? '#1a1a2e' : colour;
+        if (colour === '#212121') site.querySelectorAll('h2,p,.quiz-q').forEach(el => el.style.color = '#e0e0e0');
+      } else {
+        // Ambiguous — default to background (lighter tint) to avoid readability issues
+        const bgTints = {
+          '#FF69B4':'#FFE4F3','#E53935':'#FFEBEE','#FF7043':'#FFF0ED','#FB8C00':'#FFF3E0',
+          '#FDD835':'#FFFDE7','#43A047':'#E8F5E9','#1E88E5':'#E3F2FD','#8E24AA':'#F3E5F5',
+          '#00897B':'#E0F2F1','#00ACC1':'#E0F7FA','#3949AB':'#E8EAF6','#7B1FA2':'#F3E5F5',
+          '#26C6DA':'#E0F7FA','#00E676':'#E8F5E9','#FF6D00':'#FFF3E0','#FFE600':'#FFFDE7',
+          '#C6FF00':'#F9FBE7','#FFC107':'#FFF8E1','#FFB300':'#FFF8E1','#29B6F6':'#E1F5FE',
+          '#FF1744':'#FFEBEE','#FDD835':'#FFFDE7',
+        };
+        site.style.background = bgTints[colour] || colour;
+      }
+      return true;
+    }
+  }
+
+  // Font / text size
+  if (txt.includes('bigger') || txt.includes('larger') || txt.includes('font size') || txt.includes('increase font') || txt.includes('bigger text') || txt.includes('larger text')) {
+    site.querySelectorAll('h2').forEach(el => el.style.fontSize = '18px');
+    site.querySelectorAll('p, .quiz-opt, .cl-item').forEach(el => el.style.fontSize = '13px');
+    return true;
+  }
+  if (txt.includes('smaller') || txt.includes('smaller text') || txt.includes('reduce font')) {
+    site.querySelectorAll('h2').forEach(el => el.style.fontSize = '12px');
+    site.querySelectorAll('p').forEach(el => el.style.fontSize = '10px');
+    return true;
+  }
+
+  // Spacing / padding
+  if (txt.includes('more space') || txt.includes('spacing') || txt.includes('padding') || txt.includes('breathe') || txt.includes('room') || txt.includes('cramped')) {
+    site.style.padding = '22px';
+    site.querySelectorAll('h2').forEach(el => el.style.marginBottom = '12px');
+    site.querySelectorAll('p').forEach(el => el.style.marginBottom = '10px');
+    return true;
+  }
+
+  // Bold / font weight
+  if (txt.includes('bold') || txt.includes('heavier') || txt.includes('strong')) {
+    site.querySelectorAll('p, .quiz-opt, .cl-item').forEach(el => el.style.fontWeight = '600');
+    return true;
+  }
+
+  // Rounded / border radius
+  if (txt.includes('rounded') || txt.includes('round')) {
+    site.style.borderRadius = '16px';
+    site.querySelectorAll('.quiz-opt, .cl-box').forEach(el => el.style.borderRadius = '20px');
+    return true;
+  }
+
+  // Centre / center text
+  if (txt.includes('center') || txt.includes('centre') || txt.includes('align')) {
+    site.style.textAlign = 'center';
+    return true;
+  }
+
+  // Fun / playful
+  if (txt.includes('fun') || txt.includes('playful') || txt.includes('friendly') || txt.includes('colourful') || txt.includes('colorful') || txt.includes('vibrant')) {
+    site.style.background = '#FFF8F0';
+    site.querySelectorAll('h2').forEach(el => { el.style.color = '#D85A30'; });
+    return true;
+  }
+
+  // Professional / clean / minimal
+  if (txt.includes('professional') || txt.includes('clean') || txt.includes('minimal') || txt.includes('polished') || txt.includes('formal')) {
+    site.style.background = '#F8F9FB';
+    site.style.padding = '20px';
+    site.querySelectorAll('h2').forEach(el => { el.style.color = '#111'; el.style.letterSpacing = '-0.02em'; });
+    site.querySelectorAll('p').forEach(el => { el.style.color = '#555'; });
+    return true;
+  }
+
+  // Warm / cosy
+  if (txt.includes('warm') || txt.includes('cosy') || txt.includes('cozy') || txt.includes('earthy')) {
+    site.style.background = '#FFF8F2';
+    site.querySelectorAll('h2').forEach(el => el.style.color = '#C4571A');
+    site.querySelectorAll('p').forEach(el => el.style.color = '#7A4030');
+    return true;
+  }
+
+  // Dark mode
+  if (txt.includes('dark mode') || txt.includes('dark theme') || txt.includes('night mode')) {
+    site.style.background = '#1a1a2e';
+    site.querySelectorAll('h2,p,.quiz-q,span').forEach(el => el.style.color = '#e0e0e0');
+    site.querySelectorAll('.quiz-opt').forEach(el => { el.style.background = '#16213e'; el.style.borderColor = '#333'; el.style.color = '#ccc'; });
+    return true;
+  }
+
+  // Remove / reset
+  if (txt.includes('reset') || txt.includes('original') || txt.includes('default') || txt.includes('undo')) {
+    site.removeAttribute('style');
+    site.querySelectorAll('*').forEach(el => el.removeAttribute('style'));
+    return true;
+  }
+
+  // Quote command — show quote input
+  if (txt.includes('quote') || txt.includes('saying') || txt.includes('motto')) {
+    showQuoteInput(previewId);
+    return true;
+  }
+
+  // Unknown command — apply a subtle visual change so something visibly happens
+  site.style.outline = '2px dashed #AFA9EC';
+  site.style.outlineOffset = '-4px';
+  setTimeout(() => { if (site) site.style.outline = ''; site.style.outlineOffset = ''; }, 1200);
+  return false;
+}
+
+// ── Title input popup ─────────────────────────────────────────────
+function showTitleInput(previewId) {
+  const box = document.getElementById('title-input-box');
+  box.style.display = 'flex';
+  box.dataset.target = previewId;
+  const frame = document.getElementById(previewId);
+  const existing = frame.querySelector('.preview-site h2');
+  document.getElementById('user-title-input').value = existing ? existing.textContent : '';
+  document.getElementById('user-title-input').focus();
+}
+
+function liveUpdateTitle() {
+  const val = document.getElementById('user-title-input').value.trim();
+  const box = document.getElementById('title-input-box');
+  const previewId = box.dataset.target || 'preview2';
+  const frame = document.getElementById(previewId);
+  seedPreviewIfEmpty(previewId);
+  const site = frame.querySelector('.preview-site');
+  if (!site) return;
+  let h2 = site.querySelector('h2');
+  if (!h2) { h2 = document.createElement('h2'); site.prepend(h2); }
+  h2.textContent = val || 'My Checklist';
+}
+
+function saveTitle() {
+  liveUpdateTitle();
+  document.getElementById('title-input-box').style.display = 'none';
+  document.getElementById('next2').disabled = false;
+  document.getElementById('callout2').style.display = 'block';
+  const sb = document.getElementById('send2');
+  sb.innerHTML = '<i class="ti ti-check"></i> Applied';
+}
+
+// ── Task input popup ──────────────────────────────────────────────
+function showTaskInput(previewId) {
+  const box = document.getElementById('task-input-box');
+  box.style.display = 'flex';
+  box.dataset.target = previewId;
+  // Seed with 3 blank rows
+  const container = document.getElementById('task-list-inputs');
+  container.innerHTML = '';
+  addTaskInputRow();
+  addTaskInputRow();
+  addTaskInputRow();
+}
+
+function addTaskInputRow() {
+  const container = document.getElementById('task-list-inputs');
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex; align-items:center; gap:6px;';
+  row.innerHTML = `
+    <div style="width:13px;height:13px;border-radius:3px;border:1.5px solid #ccc;flex-shrink:0;"></div>
+    <input type="text" class="text-input" placeholder="e.g. Drink water 💧" style="flex:1;font-size:12px;padding:5px 8px;"
+      oninput="liveUpdateTasks()" />
+    <button onclick="this.parentElement.remove(); liveUpdateTasks();"
+      style="background:none;border:none;color:#ccc;cursor:pointer;font-size:14px;padding:0 4px;">×</button>`;
+  container.appendChild(row);
+}
+
+function liveUpdateTasks() {
+  const box = document.getElementById('task-input-box');
+  const previewId = box.dataset.target || 'preview2';
+  const frame = document.getElementById(previewId);
+  seedPreviewIfEmpty(previewId);
+  const site = frame.querySelector('.preview-site');
+  if (!site) return;
+  // Remove any previously added custom tasks
+  site.querySelectorAll('.custom-task').forEach(el => el.remove());
+  const inputs = document.querySelectorAll('#task-list-inputs input');
+  inputs.forEach(input => {
+    const val = input.value.trim();
+    if (!val) return;
+    const item = document.createElement('div');
+    item.className = 'cl-item custom-task';
+    item.innerHTML = `<div class="cl-box"></div>${val}`;
+    site.appendChild(item);
+  });
+}
+
+function saveTasks() {
+  liveUpdateTasks();
+  document.getElementById('task-input-box').style.display = 'none';
+}
+
 function sendPrompt2() {
   const txt = document.getElementById('prompt2').value.trim();
-  if (!txt) return;
+  if (!txt && !selectedPill2) return;  // need at least one of: typed text or a pill
   const btn = document.getElementById('send2');
   btn.textContent = 'Sending…'; btn.disabled = true;
   setTimeout(() => {
-    const c = CONTENT[choiceKey];
-    const pill = selectedPill2 || c.pills2[0];
-    if (choiceKey === 'quiz') {
-      // Extract questions from the pill preview and show editable editor
+    const pill = selectedPill2;
+    if (choiceKey === 'quiz' && pill) {
+      // Pill on quiz — show editable editor with that pill's questions
       const extracted = extractQuestionsFromPill(pill.preview);
-      // Merge with any previously saved questions as base
       document.getElementById('preview2').style.display = 'none';
-      const editor2 = document.getElementById('quiz-editor2');
-      editor2.style.display = 'flex';
+      document.getElementById('quiz-editor2').style.display = 'flex';
       renderQuizEditor2(extracted);
-      document.getElementById('callout2').style.display = 'block';
-      document.getElementById('next2').disabled = false;
-    } else {
+    } else if (pill) {
+      // Pill selected — load pill preview then layer any extra typed command
       document.getElementById('preview2').innerHTML = injectCreator(pill.preview);
-      document.getElementById('callout2').style.display = 'block';
-      document.getElementById('next2').disabled = false;
+      if (txt && txt.toLowerCase() !== pill.text.toLowerCase()) {
+        applyCustomCommand(txt, 'preview2');
+      }
+      // Special case: "Add a quote" — already shown on click, just close on Send
+      if (choiceKey === 'website' && pill.label && pill.label.includes('quote')) {
+        saveQuote();
+        document.getElementById('task-input-box').style.display = 'none';
+    if (document.getElementById('title-input-box')) document.getElementById('title-input-box').style.display = 'none';
+    if (document.getElementById('user-title-input')) document.getElementById('user-title-input').value = '';
+      } else if (choiceKey === 'checklist' && pill.label && pill.label.includes('more tasks')) {
+        saveTasks();
+      } else if (choiceKey === 'checklist' && pill.label && pill.label.includes('title')) {
+        saveTitle();
+      } else {
+        document.getElementById('quote-input-box').style.display = 'none';
+        document.getElementById('task-input-box').style.display = 'none';
+    if (document.getElementById('title-input-box')) document.getElementById('title-input-box').style.display = 'none';
+    if (document.getElementById('user-title-input')) document.getElementById('user-title-input').value = '';
+      }
+    } else {
+      // Free text only — seed if empty then apply command
+      applyCustomCommand(txt, 'preview2');
     }
+    document.getElementById('callout2').style.display = 'block';
+    document.getElementById('next2').disabled = false;
     btn.innerHTML = '<i class="ti ti-check"></i> Sent';
   }, 1100);
 }
 
 function sendPrompt3() {
   const txt = document.getElementById('prompt3').value.trim();
-  if (!txt) return;
+  if (!txt && !selectedPill3) return;
   const btn = document.getElementById('send3');
   btn.textContent = 'Sending…'; btn.disabled = true;
   setTimeout(() => {
-    const c = CONTENT[choiceKey];
-    const pill = selectedPill3 || c.pills3[0];
-    document.getElementById('preview3').innerHTML = injectCreator(pill.preview);
+    const pill = selectedPill3;
+    if (pill) {
+      // Pill selected — load pill preview then layer any extra typed command
+      document.getElementById('preview3').innerHTML = injectCreator(pill.preview);
+      if (txt && txt.toLowerCase() !== pill.text.toLowerCase()) {
+        applyCustomCommand(txt, 'preview3');
+      }
+    } else {
+      // Free text only — seed if empty then apply command
+      applyCustomCommand(txt, 'preview3');
+    }
     document.getElementById('callout3').style.display = 'block';
     document.getElementById('next3').disabled = false;
     btn.innerHTML = '<i class="ti ti-check"></i> Sent';
@@ -1039,6 +1660,38 @@ document.addEventListener('click', function(e) {
     const m = document.getElementById(id);
     if (e.target === m) closeModal(id);
   });
+});
+
+// Delegated click handler for interactive checklist checkboxes in all preview frames
+document.addEventListener('click', function(e) {
+  const box = e.target.closest('.cl-box');
+  const item = e.target.closest('.cl-item');
+  if (!box && !item) return;
+  // Make sure we're inside a preview frame
+  const frame = (box || item).closest('.preview-frame, #quiz-editor, #quiz-editor2');
+  if (!frame) return;
+  const targetBox = box || item.querySelector('.cl-box');
+  const targetItem = item || box.closest('.cl-item');
+  if (!targetBox || !targetItem) return;
+  // Toggle
+  const isChecked = targetBox.classList.contains('checked');
+  if (isChecked) {
+    targetBox.classList.remove('checked');
+    targetItem.classList.remove('checked-item');
+  } else {
+    targetBox.classList.add('checked');
+    targetItem.classList.add('checked-item');
+  }
+  // Update any live counter
+  const site = targetBox.closest('.preview-site');
+  if (site) {
+    const counter = site.querySelector('.counter-line');
+    if (counter) {
+      const total = site.querySelectorAll('.cl-item').length;
+      const done = site.querySelectorAll('.cl-box.checked').length;
+      counter.textContent = `${done} of ${total} complete 🎉`;
+    }
+  }
 });
 
 // ── Helpers ────────────────────────────────────────────────────────
