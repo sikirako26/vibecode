@@ -3,7 +3,7 @@
 
 VibeCode is a guided, step-by-step learning experience that teaches complete beginners how to build their first real app using AI. No coding knowledge required.
 
-🔗 **Live app:** [sikirako26.github.io/vibecode](https://sikirako26.github.io/vibecode)
+🔗 **Live app:** [kavitagh.github.io/vibecode](https://kavitagh.github.io/vibecode)
 
 ---
 
